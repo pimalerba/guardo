@@ -1,6 +1,7 @@
 import type {
    resolveWindowClass as ResolveWindowClassFn,
   WINDOW_CLASS_BREAKPOINTS as WindowClassBreakpointsType,
+  DEV_FORCE_REGULAR_WINDOW_CLASS as DevForceRegularWindowClassType,
 } from '@/hooks/useWindowClass';
 
 jest.mock('react-native', () => ({
@@ -10,9 +11,10 @@ jest.mock('react-native', () => ({
 
 // Carregado após jest.mock pois jest-transformer.js usa ts.transpileModule (sem babel-plugin-jest-hoist)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { resolveWindowClass, WINDOW_CLASS_BREAKPOINTS } = require('@/hooks/useWindowClass') as {
+const { resolveWindowClass, WINDOW_CLASS_BREAKPOINTS, DEV_FORCE_REGULAR_WINDOW_CLASS } = require('@/hooks/useWindowClass') as {
   resolveWindowClass: typeof ResolveWindowClassFn;
   WINDOW_CLASS_BREAKPOINTS: typeof WindowClassBreakpointsType;
+  DEV_FORCE_REGULAR_WINDOW_CLASS: typeof DevForceRegularWindowClassType;
 };
 
 describe('useWindowClass / resolveWindowClass (iOS 27 & iPhone Duo)', () => {
@@ -121,6 +123,10 @@ describe('useWindowClass / resolveWindowClass (iOS 27 & iPhone Duo)', () => {
     expect(ignoredInProd.sizeClass).toBe('compact');
     expect(ignoredInProd.isRegular).toBe(false);
     expect(ignoredInProd.isForcedRegularDev).toBe(false);
+  });
+
+  it('garante que DEV_FORCE_REGULAR_WINDOW_CLASS esteja desativado (false) para produção', () => {
+    expect(DEV_FORCE_REGULAR_WINDOW_CLASS).toBe(false);
   });
 
   it('trata dimensões inválidas ou zeradas com segurança como compact', () => {

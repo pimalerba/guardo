@@ -1,127 +1,128 @@
 # Clayfin — Controle de Finanças Pessoais (100% Offline)
 
-**Clayfin** é um aplicativo mobile de finanças pessoais construído com **Expo (React Native) + TypeScript**, projetado com estética **Claymorphism minimalista** e funcionamento **100% local (SQLite)** — sem login, sem contas e sem envio de dados para servidores externos.
+**Clayfin** é um aplicativo móvel de finanças pessoais construído com **Expo (React Native) + TypeScript**, projetado com estética **Claymorphism minimalista e tátil** e funcionamento **100% local (SQLite)** — sem login, sem contas, sem telemetria e sem envio de dados para servidores externos.
 
 ---
 
-## Principais Funcionalidades
+## 📱 Principais Funcionalidades
 
 1. **Receitas e Despesas**:
-   - Cadastro, edição e exclusão de transações com valor em centavos (`amount_cents`), tipo, categoria, data e descrição opcional.
-   - Listagem agrupada por dia com saldo diário, filtro por mês, tipo (`Receitas` / `Despesas`), categoria e busca instantânea.
-2. **Categorias**:
-   - 8 categorias padrão criadas automaticamente de forma idempotente na primeira abertura (`Alimentação`, `Transporte`, `Moradia`, `Lazer`, `Saúde`, `Educação`, `Salário`, `Outros`).
-   - Criação e edição de categorias personalizadas com escolha de ícone e paleta de cores pastel.
-   - Proteção na exclusão: caso uma categoria possua transações vinculadas, o usuário pode confirmar a reatribuição automática para `"Outros"`.
-3. **Orçamento Mensal**:
-   - Definição de limite de gastos por categoria e por mês (`AAAA-MM`).
-   - Barra de progresso `ClayProgressBar` animada com alertas visuais ao atingir **80% (Atenção)** e **100% (Limite Excedido)**.
-4. **Metas / Cofrinhos**:
+   - Cadastro, edição e exclusão de transações com valores em centavos (`amount_cents`), categoria, data e descrição opcional.
+   - Listagem agrupada por dia com saldo diário, filtro por mês (`AAAA-MM`), tipo (`Receitas` / `Despesas`), categoria e busca instantânea.
+2. **Transações Recorrentes (Contas Fixas e Assinaturas)**:
+   - Suporte a frequências semanal, mensal e anual, com dia do mês ou dia da semana customizáveis.
+   - Motor de geração automática e idempotente de ocorrências devidas (`computeOccurrences`), com proteção contra anos bissextos e meses curtos.
+   - Gerenciamento completo em **Mais → Recorrentes** (pausar, reativar, editar valor/frequência e excluir).
+3. **Categorias Inteligentes**:
+   - 8 categorias padrão criadas automaticamente de forma idempotente (`Alimentação`, `Transporte`, `Moradia`, `Lazer`, `Saúde`, `Educação`, `Salário`, `Outros`).
+   - Criação e edição de categorias com ícones Lucide e paleta de cores clay.
+   - Proteção na exclusão: reatribuição automática de transações para a categoria `"Outros"`.
+4. **Orçamento Mensal com Alertas**:
+   - Definição de limites de gastos por categoria e mês.
+   - Barra de progresso animada `ClayProgressBar` com estados visuais claros: Normal (< 80%), **Atenção (80% a 99%)** e **Limite Excedido (≥ 100%)**.
+5. **Metas / Cofrinhos com Reserva de Saldo**:
    - Criação de cofrinhos com nome, ícone, valor-alvo e prazo opcional.
-   - Aportes (`+`) e retiradas (`-`) com histórico completo de movimentações e percentual concluído.
-5. **Gráficos e Relatórios (Consultas SQL Agregadas)**:
-   - Resumo mensal calculado via `SUM` e `GROUP BY` no SQLite (Saldo do mês, Total de Receitas, Total de Despesas e Maior Categoria de Gasto).
-   - Gráfico Donut de despesas por categoria no mês.
-   - Gráfico de Barras comparando Receitas vs. Despesas nos últimos 6 meses.
-6. **Backup Manual JSON e Onboarding**:
-   - Exportação completa do banco para arquivo `.json` compartilhável via `expo-sharing`.
-   - Importação de arquivo `.json` via `expo-document-picker` com validação de esquema (`zod`), verificação de integridade referencial e execução atômica com `withTransactionAsync`.
-   - Onboarding de 3 telas na primeira abertura explicando a privacidade local e recomendando backups periódicos.
+   - Aportes e retiradas imediatos com histórico e cálculo do saldo disponível em conta (`Saldo Disponível = Receitas - Despesas - Guardado nos Cofrinhos`).
+6. **Gráficos e Relatórios Consolidados**:
+   - Consultas agregadas via SQLite (`SUM` e `GROUP BY`) para saldo, total de receitas, total de despesas e maior categoria.
+   - Gráfico Donut de despesas por categoria no mês e Gráfico de Barras dos últimos 6 meses.
+7. **Exportação de Dados (CSV e Relatório em PDF)**:
+   - Exportação de transações em **CSV formatado para o Excel brasileiro** (separador `;`, vírgula decimal, UTF-8 com BOM e **proteção contra injeção de fórmulas**).
+   - Relatório mensal detalhado em **PDF** para impressão ou compartilhamento via `expo-print` e `expo-sharing`.
+   - Seletor de períodos (mês atual, mês específico, intervalo personalizado ou tudo) e filtros opcionais por tipo e categoria.
+8. **Backup Manual JSON (Versão 2)**:
+   - Exportação e importação atômica do banco local em formato JSON estruturado com validação de esquema (`zod`) e integridade referencial.
+9. **Modo Escuro Completo (Automático / Claro / Escuro)**:
+   - Suporte nativo ao Dark Mode mantendo a identidade tátil claymorphism com contraste rigoroso (WCAG AA).
+   - Seletor de aparência em **Mais → Ajustes** persistido localmente e inicialização sem flash visual.
+10. **Ícone e Splash Screen do Cofrinho**:
+    - Ícone de app e tela de abertura com o mascote do cofrinho, com fundo adaptativo claro (`#F2EFFA`) e escuro (`#140F22`).
 
 ---
 
-## Arquitetura do Projeto
+## 🏗️ Arquitetura do Projeto
+
+O Clayfin adota uma separação rigorosa de camadas para garantir que a UI seja totalmente independente da persistência:
 
 ```text
 src/
-  app/                 # Rotas do Expo Router
-    (tabs)/            # 4 abas: Início, Transações, Orçamento, Mais
+  app/                 # Rotas do Expo Router v4
+    (tabs)/            # 4 abas visíveis: Início, Transações, Orçamento, Mais
       _layout.tsx      # Android/Web: Tabs + ClayTabBar customizada
-      _layout.ios.tsx  # iOS: NativeTabs (UITabBarController, SF Symbols, Liquid Glass do sistema)
-      more/            # Pilha (Stack) de "Mais": menu, Metas, Relatórios, Ajustes
-    onboarding.tsx     # Onboarding de primeira abertura
-    transaction-form.tsx  # formSheet nativo no iOS / modal no Android
+      _layout.ios.tsx  # iOS: NativeTabs (UITabBarController, SF Symbols, Liquid Glass)
+      more/            # Pilha de "Mais": Recorrentes, Metas, Relatórios, Ajustes
+    onboarding.tsx     # Onboarding de boas-vindas com o logo Clayfin
+    transaction-form.tsx  # Criação/edição com opção de recorrência
     category-form.tsx
     goal-form.tsx
     goal-detail.tsx
   components/
     ui/                # Design System Claymorphism (ClayCard, ClayButton, ClayInput, ClayChip, ClayProgressBar, ClayTabBar, ClayModal)
                        # + GlassSurface / GlassContainer / NativeDateField (com variantes .ios.tsx)
-    MonthSelector.tsx  # Navegador de mês (AAAA-MM)
-    TransactionRow.tsx # Card de transação (swipe Editar/Excluir no iOS)
+    MonthSelector.tsx  # Seletor de mês ativo (AAAA-MM)
+    TransactionRow.tsx # Linha de transação com suporte a swipe no iOS
+    ExportModal.tsx    # Modal de exportação de dados (CSV e PDF)
   db/
-    index.ts           # Conexão assíncrona expo-sqlite + PRAGMA foreign_keys = ON
-    migrations/        # Sistema de migrations versionadas via PRAGMA user_version
-    seed.ts            # Seed idempotente das categorias padrão
-  repositories/        # Camada exclusiva de acesso a dados SQL (Category, Transaction, Budget, Goal, Report, Backup)
-  hooks/               # Hooks do TanStack Query + useLiquidGlass, useWindowClass, useAccessibilityPreferences
-  store/               # Zustand para estado local de UI (mês selecionado e filtros)
-  theme/               # Tokens de cores (light + dark mode preparado), tipografia (Nunito), raios e sombras clay
-  utils/               # Formatação BRL/centavos, datas pt-BR, cálculo de progresso e validação de backup
-  types/               # Interfaces TypeScript estritas
+    index.ts           # Inicialização expo-sqlite + PRAGMA foreign_keys = ON
+    migrations/        # Migrações versionadas via PRAGMA user_version (001 inicial, 002 recorrentes)
+    seed.ts            # Seed idempotente de categorias padrão
+  repositories/        # Camada EXCLUSIVA de SQL (Transaction, Recurring, Category, Budget, Goal, Report, Backup, Export)
+  hooks/               # TanStack Query v5 + useLiquidGlass, useWindowClass, useThemePreference, useExportData
+  store/               # Zustand para estado efêmero de UI (mês ativo e filtros)
+  theme/               # Tokens de cores (light/dark), tipografia Nunito, sombras e raios clay
+  utils/               # Funções puras: moeda (centavos), datas pt-BR, CSV, HTML do PDF, backup v2, contraste WCAG
+  types/               # Tipos TypeScript do domínio
 ```
 
 ---
 
-## Como Rodar o Projeto (Windows + Expo Go)
+## 💻 Como Rodar o Projeto (Windows + Expo Go)
 
-O projeto é desenvolvido e testado **no Windows, sem Mac e sem conta paga da Apple**: o iPhone roda o app pelo **Expo Go** da App Store e o Android pelo emulador do Android Studio (ou Expo Go num aparelho físico).
+O projeto é desenvolvido e testado no **Windows com Expo Go**, sem exigir Mac ou conta paga da Apple para o ciclo de desenvolvimento:
 
 ### Pré-requisitos
-- **Windows 10/11** com **Node.js** LTS (20+ ou 24+) e Git.
-- **Expo SDK 58** (React Native 0.88, Expo Router 58) — já fixado no `package.json`.
-- **iPhone** com o **Expo Go** (App Store) compatível com o SDK 58.
-  - **iOS 26 ou superior** para ver o **Liquid Glass** (vidro nativo). Em iOS anteriores o app funciona normalmente com o visual clay.
-  - iOS 27+ habilita janelas redimensionáveis; o layout de duas colunas aparece automaticamente quando a janela tem 600 pt ou mais de largura (ex.: iPhone Duo aberto).
-- **Android**: emulador (Android Studio) ou aparelho com Expo Go.
-- Todas as bibliotecas usadas estão incluídas no **Expo Go** — **não** é necessário development build nesta etapa (veja [docs/etapa-b.md](docs/etapa-b.md) para o que depende de build nativo).
+- **Windows 10/11** com **Node.js** LTS (v20+ ou v24+) e Git.
+- **Expo Go** instalado no seu iPhone ou dispositivo Android (via App Store / Google Play).
 
-### 1. Instalar dependências (PowerShell)
+### 1. Instalar dependências
 ```powershell
 npm install
 ```
-> Para adicionar pacotes use sempre `npx expo install <pacote>` (resolve versões compatíveis com o SDK 58).
+*(Para instalar novos pacotes use sempre `npx expo install <pacote>` para garantir versões validadas com o Expo SDK 58).*
 
 ### 2. Iniciar o servidor de desenvolvimento
 ```powershell
 npx expo start
 ```
-- **iPhone**: abra a Câmera e escaneie o QR Code (abre no Expo Go). Se o iPhone não estiver na mesma rede Wi-Fi do PC, ou se o firewall do Windows bloquear, use o túnel:
+- **iPhone**: Abra a câmera ou o app Expo Go e leia o QR Code. Se estiver em redes Wi-Fi diferentes ou com firewall, utilize o modo túnel:
   ```powershell
   npx expo start --tunnel
   ```
-- **Android (emulador)**: com o emulador aberto, pressione `a` no terminal do Expo.
-- Pressione `r` para recarregar e `j` para abrir o debugger.
+- **Android**: Com o emulador ou aparelho conectado, pressione `a` no terminal.
+- Pressione `r` para recarregar ou `j` para abrir o menu do depurador.
 
-> **Não use** `npx expo run:ios`, `xcodebuild`, `pod install` nem `eas build` para iOS nesta etapa — eles exigem Mac e/ou conta paga da Apple.
-
-### 3. Comandos de Qualidade e Testes
+### 3. Comandos de Validação e Qualidade
 ```powershell
-npm test               # testes unitários (Jest)
-npx tsc --noEmit       # tipagem TypeScript (strict)
-npx expo lint          # linter
-npx expo-doctor        # diagnóstico de dependências/configuração
-npx expo install --check  # versões compatíveis com o SDK 58
+npm run check          # Validação completa: TypeScript + Lint + Testes Jest
+npm test               # Executa testes unitários (Jest)
+npx tsc --noEmit       # Verificação estrita de tipagem TypeScript
+npx expo lint          # Verificação de regras ESLint
+npx expo-doctor        # Diagnóstico de integridade do ambiente Expo
 ```
 
 ---
 
-## Experiência nativa de iOS
+## 🍏 Experiência Nativa de iOS
 
-O app tem uma camada de experiência nativa **exclusiva do iOS**. **Android e web mantêm exatamente o visual e o comportamento clay originais**: todo código nativo de iOS fica em arquivos `.ios.ts(x)` (o Metro só os inclui no bundle de iOS) ou atrás de `Platform.OS === 'ios'`.
+O app inclui aprimoramentos nativos progressivos e exclusivos para iOS sem comprometer a estabilidade no Android ou Web:
 
 | Recurso | iOS | Android / Web |
 |---|---|---|
-| Barra de abas | `NativeTabs` (UITabBarController) com SF Symbols, minimiza ao rolar e vira barra lateral no iOS 27 / iPhone Duo | `ClayTabBar` customizada |
-| Liquid Glass (`expo-glass-effect`) | FAB, `MonthSelector`, botões de voltar/fechar e fundo dos sheets — só no **iOS 26+** com a API disponível | Visual clay |
-| Formulários | Sheet nativo (`formSheet` com detents e alça) | Modal com animação de baixo para cima |
-| Haptics (`expo-haptics`) | Salvar transação, concluir meta, estourar orçamento, trocar de aba, abrir swipe | Sem vibração (no-op) |
-| Swipe nas transações | Deslizar para Editar / Excluir (com confirmação) | Toque na linha (como antes) |
-| Seletor de data | `DatePicker` SwiftUI (`@expo/ui/swift-ui`) | Campo de texto `AAAA-MM-DD` |
-| Teclado de valores | `number-pad` | `numeric` |
-| Layout adaptativo (`useWindowClass`) | Duas colunas e largura máxima de conteúdo quando a janela tem ≥ 600 pt (iPhone Duo aberto, janelas redimensionáveis do iOS 27) | Sempre uma coluna |
-| Reduzir Transparência | Liquid Glass passa para o fundo sólido clay | — |
+| **Barra de Navegação** | `NativeTabs` com SF Symbols, recolhimento no scroll e suporte a barra lateral adaptativa | `ClayTabBar` tátil personalizada |
+| **Efeito de Vidro** | **Liquid Glass** (`expo-glass-effect`) no FAB, seletor de mês e cabeçalhos (iOS 26+) | Superfície sólida claymorphism |
+| **Janelas Adaptativas** | Layout em 2 colunas para larguras ≥ 600 pt (iOS 27 e iPhone Duo aberto) | Layout ergonômico de 1 coluna |
+| **Formulários** | `formSheet` nativo com arraste e barra de fechamento | Modal clay animado de baixo para cima |
+| **Feedback Tátil** | `expo-haptics` em ações críticas (salvar, estourar orçamento, trocar de aba) | Operação silenciosa |
+| **Seletor de Data** | `DatePicker` nativo SwiftUI (`@expo/ui`) | Campo com máscara `AAAA-MM-DD` |
 
-Acessibilidade em todas as plataformas: **Reduzir Movimento** desliga as animações de mola e a animação dos gráficos; textos respeitam o **Dynamic Type** (com limite de escala em botões, chips e linhas para não cortar a fonte Nunito); títulos e controles têm rótulos para o **VoiceOver/TalkBack**.
-
-Regras completas da camada iOS: [docs/ios-regras.md](docs/ios-regras.md). O que depende de build nativo: [docs/etapa-b.md](docs/etapa-b.md).
+Para mais detalhes da arquitetura nativa e passos para build de produção, consulte [docs/ios-regras.md](docs/ios-regras.md), [docs/etapa-b.md](docs/etapa-b.md) e [docs/estado-do-projeto.md](docs/estado-do-projeto.md).

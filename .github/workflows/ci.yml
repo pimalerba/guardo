@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - '**'
+  pull_request:
+    branches:
+      - main
+      - '**'
+
+jobs:
+  validate:
+    name: Typecheck, Lint, Test & Doctor
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Expo ESLint
+        run: npx expo lint
+
+      - name: Run Jest tests
+        run: npm test -- --ci
+
+      - name: Run Expo Doctor
+        run: npx expo-doctor
+        continue-on-error: true

@@ -1,0 +1,74 @@
+# Privacy Policy — Clayfin
+
+> **Status:** DRAFT FOR DEVELOPER REVIEW  
+> **Last Updated:** October 27, 2026  
+> **Developer / Publisher:** `[DEVELOPER / COMPANY NAME]`  
+> **Privacy Contact:** `[CONTACT EMAIL, e.g., privacy@yourdomain.com]`  
+
+---
+
+This Privacy Policy clearly outlines how the **Clayfin** mobile application handles your information.
+
+Our commitment is straightforward: **Clayfin is built upon Privacy by Design. We do not collect, do not store on remote servers, and do not share your personal or financial data with third parties.**
+
+---
+
+## 1. 100% Local Device Storage
+
+1. **No Account Required:** Clayfin does not require registration, login, email address, passwords, or personal identity verification.
+2. **On-Device Database:** All financial records—including transactions, amounts, custom categories, monthly budgets, savings goals, and recurring rules—are stored **exclusively in your device's local memory** using an on-device SQLite database.
+3. **No Cloud Servers:** The application does not communicate with external servers, cloud synchronizers, or remote APIs. Clayfin operates identically whether your device is connected to the internet or completely offline.
+
+---
+
+## 2. Zero Telemetry, Analytics, or Advertising
+
+- **No Analytics / Telemetry:** We do not embed behavioral tracking SDKs (such as Firebase Analytics, Google Analytics, Mixpanel, or Facebook SDK).
+- **No Advertising:** Clayfin displays no third-party advertisements and accesses no advertising identifiers (such as IDFA on iOS or GAID on Android).
+- **No Cookies:** As a native offline mobile application, Clayfin does not use browser cookies.
+
+---
+
+## 3. Backups & Data Export (CSV & PDF)
+
+Clayfin gives you full data sovereignty:
+
+1. **JSON Database Backups:** You may generate a full copy of your database in structured JSON format.
+2. **CSV Spreadsheets & PDF Reports:** You can export transaction logs to CSV spreadsheets (optimized for Microsoft Excel and Google Sheets) or generate printable executive PDF summaries.
+3. **User Responsibility for Exported Files:**
+   - **SECURITY NOTICE:** Files generated via export or backup **are NOT encrypted by the application** and contain the financial figures you entered.
+   - Sharing, sending, or saving these files is conducted solely at your discretion using standard operating system share sheets (AirDrop, email, iCloud Drive, Google Drive, etc.).
+   - We recommend storing your backups in secure, password-protected storage.
+
+---
+
+## 4. Operating System Permissions
+
+Clayfin requests only minimal, isolated system permissions necessary for user-initiated actions:
+- **Files / Document Picker:** Triggered strictly when you choose to import a `.json` backup file or save an exported spreadsheet/PDF report.
+
+---
+
+## 5. What Would Change if Cloud Sync Is Ever Introduced?
+
+Currently, Clayfin is **100% local and offline**.
+
+If an optional cloud sync or remote backup feature is ever created in the future:
+1. Such functionality will remain **strictly optional**—offline mode will always remain fully functional.
+2. No data will ever be transmitted to any server without your **explicit, informed opt-in consent**.
+3. This Privacy Policy will be revised to specify end-to-end encryption standards, data handling procedures, and infrastructure providers.
+
+---
+
+## 6. Policy Updates
+
+We may update this policy periodically to reflect future software enhancements or regulatory standards. Any modifications will be indicated by the updated date at the top of this document.
+
+---
+
+## 7. Contact Us
+
+If you have questions, feedback, or concerns regarding your privacy while using Clayfin, please contact:
+
+- **Email:** `[INSERT SUPPORT / PRIVACY EMAIL]`
+- **Website:** `[INSERT REPOSITORY OR WEBSITE URL]`

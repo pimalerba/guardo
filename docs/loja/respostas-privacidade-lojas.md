@@ -1,0 +1,51 @@
+# Respostas aos Questionários de Privacidade das Lojas — Clayfin
+
+Este guia prático fornece as respostas exatas para preenchimento dos formulários regulatórios de privacidade na **Apple App Store** ("App Privacy") e no **Google Play Console** ("Data safety / Segurança dos dados"), com base na auditoria estrita do código-fonte do Clayfin.
+
+---
+
+## 1. Auditoria Técnica do Código-Fonte
+
+Realizamos uma varredura completa na pasta `src/` e em todas as dependências do `package.json`:
+- **Chamadas de Rede HTTP/HTTPS (`fetch`, `XMLHttpRequest`, `axios`, etc.):** **Zero** ocorrências em todo o código-fonte (a busca por `fetch` detectou apenas a função local `refetch()` do TanStack Query para reconsulta ao SQLite local).
+- **SDKs de Terceiros e Telemetria:** Nenhuma biblioteca de rastreamento de comportamento (Google Analytics, Firebase, Mixpanel, Sentry, Facebook SDK) está instalada ou importada.
+- **Identificadores de Dispositivo:** Não são acessados `IDFA`, `GAID` ou número de série do aparelho.
+- **Armazenamento:** 100% dos dados residem no banco de dados SQLite local no próprio aparelho (`expo-sqlite`).
+
+---
+
+## 2. Apple App Store: "App Privacy" (Privacidade do App)
+
+No painel do **App Store Connect**, na seção **Privacidade do App**:
+
+1. **Pergunta Inicial:**
+   - *"Você ou seus parceiros terceirizados coletam dados deste app?"*  
+   - **Resposta:** **Não, não coletamos dados deste app** (*No, we do not collect data from this app*).
+2. **Resultado no rótulo da App Store:**
+   - O aplicativo receberá o selo de privacidade máxima da Apple: **"Dados Não Coletados"** (*Data Not Collected*).
+
+---
+
+## 3. Google Play Console: "Data Safety" (Segurança dos Dados)
+
+No painel do **Google Play Console**, na seção **Conteúdo do app** → **Segurança dos dados**:
+
+### 3.1 Coleta e Compartilhamento de Dados
+- **Pergunta 1:** *"Seu app coleta ou compartilha algum dos tipos de dados de usuário necessários?"*
+  - **Resposta:** **Não** (*No*).
+  - *(Justificativa: todos os dados financeiros e cadastrais permanecem no SQLite local no aparelho; nenhuma informação é transmitida pela rede).*
+- **Pergunta 2:** *"Todos os dados do usuário coletados pelo seu app são criptografados em trânsito?"*
+  - **Resposta:** **Não aplicável** (o app não coleta nem transmite dados pela internet).
+- **Pergunta 3:** *"Você oferece aos usuários uma forma de solicitar a exclusão dos dados?"*
+  - **Resposta:** **Sim** (os usuários podem apagar qualquer dado diretamente no app ou excluir todos os dados desinstalando o app ou limpando os dados do aplicativo nas configurações do sistema Android).
+
+### 3.2 Seção de Práticas de Segurança
+- O app não transfere dados por conexões de rede externas.
+- Todos os arquivos exportados pelo usuário (CSV, PDF e backups JSON) são gerados localmente e gerenciados exclusivamente pelo usuário através das opções do sistema operacional.
+
+---
+
+## 4. Declaração de Permissões no Android e iOS
+
+- **Android:** Não há permissões perigosas (*dangerous permissions*) solicitadas no `AndroidManifest.xml` (nem localização, nem contatos, nem microfone, nem câmera).
+- **iOS:** Nenhuma chave de autorização sensível no `Info.plist` (sem `NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription`, `NSUserTrackingUsageDescription`, etc.).
