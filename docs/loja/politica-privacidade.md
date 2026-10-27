@@ -1,0 +1,74 @@
+# Política de Privacidade — Clayfin
+
+> **Status:** RASCUNHO PARA REVISÃO DO DESENVOLVEDOR  
+> **Última Atualização:** 27 de outubro de 2026  
+> **Desenvolvedor Responsável:** `[NOME DO DESENVOLVEDOR / EMPRESA]`  
+> **Contato para Privacidade:** `[E-MAIL DE CONTATO, ex.: contato@seudominio.com]`  
+
+---
+
+Esta Política de Privacidade descreve de forma clara e transparente como o aplicativo **Clayfin** trata suas informações. 
+
+Nosso compromisso é absoluto: **o Clayfin foi concebido sob o princípio de Privacidade por Padrão (Privacy by Design). Não coletamos, não armazenamos em servidores remotos e não compartilhamos seus dados com terceiros.**
+
+---
+
+## 1. Armazenamento 100% Local no Dispositivo
+
+1. **Sem Criação de Conta:** O Clayfin não exige cadastro, nome, e-mail, telefone, CPF, senhas ou qualquer dado de identificação pessoal.
+2. **Banco de Dados no Dispositivo:** Todas as informações registradas no aplicativo — incluindo transações, valores, categorias, orçamentos, metas de economia e regras recorrentes — são gravadas **exclusivamente na memória interna do seu próprio dispositivo**, utilizando um banco de dados SQLite local.
+3. **Sem Servidores ou Nuvem:** O aplicativo não se comunica com servidores externos, APIs de terceiros ou serviços em nuvem para sincronização de dados. Se o seu dispositivo estiver sem conexão com a internet, o Clayfin continuará funcionando normalmente com todos os seus recursos.
+
+---
+
+## 2. Telemetria, Rastreamento e Publicidade
+
+- **Sem Telemetria ou Analytics:** Não utilizamos bibliotecas ou SDKs de rastreamento de comportamento (como Google Analytics, Firebase Analytics, Mixpanel, etc.).
+- **Sem Anúncios:** O aplicativo não exibe anúncios de redes publicitárias e não utiliza identificadores de publicidade (como IDFA no iOS ou GAID no Android).
+- **Sem Cookies:** Por se tratar de um aplicativo local nativo, não há utilização de cookies.
+
+---
+
+## 3. Backups e Exportação de Dados (CSV e PDF)
+
+O Clayfin oferece ferramentas para que você tenha controle absoluto e soberania sobre seus próprios dados financeiros:
+
+1. **Arquivos de Backup JSON:** O aplicativo permite exportar uma cópia integral do seu banco de dados em formato de arquivo JSON.
+2. **Exportação de Planilhas CSV e Relatórios PDF:** Você pode gerar relatórios executivos em formato PDF ou planilhas CSV compatíveis com o Microsoft Excel e Google Planilhas.
+3. **Responsabilidade pelo Armazenamento e Compartilhamento:**
+   - **AVISO DE SEGURANÇA:** Os arquivos gerados por exportação ou backup **NÃO são criptografados pelo aplicativo** e contêm dados financeiros inseridos por você.
+   - O compartilhamento ou salvamento desses arquivos é feito estritamente por iniciativa do usuário, utilizando as folhas de compartilhamento padrão do sistema operacional (AirDrop, e-mail, Google Drive, iCloud Files, WhatsApp, etc.).
+   - Recomendamos guardar seus backups em locais seguros e com autenticação.
+
+---
+
+## 4. Permissões do Sistema Operacional
+
+O Clayfin solicita apenas permissões técnicas estritamente necessárias para o seu funcionamento autônomo:
+- **Armazenamento / Acesso a Arquivos:** Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (`.json`) ou salvar um relatório exportado.
+
+---
+
+## 5. O que Mudaria se Houvesse Sincronização na Nuvem?
+
+Atualmente, o Clayfin é **100% local e offline**. 
+
+Caso uma funcionalidade opcional de sincronização remota ou backup em nuvem venha a ser desenvolvida em versões futuras:
+1. Essa funcionalidade será estritamente **opcional** — o modo offline continuará plenamente funcional.
+2. Nenhum dado será enviado a servidores sem a **autorização explícita e prévia** do usuário.
+3. Esta Política de Privacidade será devidamente revisada e publicada, detalhando os protocolos de criptografia em trânsito e em repouso e os prestadores de infraestrutura utilizados.
+
+---
+
+## 6. Alterações nesta Política de Privacidade
+
+Podemos atualizar esta política periodicamente para refletir eventuais melhorias no aplicativo ou conformidades legais. Qualquer alteração será acompanhada pela atualização da data no topo deste documento.
+
+---
+
+## 7. Contato e Dúvidas
+
+Para qualquer dúvida, sugestão ou esclarecimento sobre a privacidade do aplicativo Clayfin, entre em contato:
+
+- **E-mail:** `[INSERIR E-MAIL DE SUPORTE / CONTATO]`
+- **Website:** `[INSERIR URL DO SITE OU REPOSITÓRIO GITHUB]`
