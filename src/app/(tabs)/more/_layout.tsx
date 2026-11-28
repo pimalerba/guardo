@@ -24,6 +24,7 @@ export default function MoreStackLayout() {
       <Stack.Screen name="goals" />
       <Stack.Screen name="reports" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="how-to" />
     </Stack>
   );
 }

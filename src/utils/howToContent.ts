@@ -1,0 +1,144 @@
+/**
+ * Conteúdo textual do "Como usar" e dos slides de uso do onboarding.
+ * Mantido como dados puros (sem React) para facilitar testes.
+ */
+
+export type HowToIconKey =
+  | 'receipt'
+  | 'categories'
+  | 'budget'
+  | 'goals'
+  | 'recurring'
+  | 'reports'
+  | 'backup'
+  | 'navigation';
+
+export interface HowToSection {
+  id: string;
+  icon: HowToIconKey;
+  title: string;
+  summary: string;
+  steps: string[];
+}
+
+export const HOW_TO_SECTIONS: HowToSection[] = [
+  {
+    id: 'transactions',
+    icon: 'receipt',
+    title: 'Lançar receitas e despesas',
+    summary: 'Tudo começa registrando o que entra e o que sai.',
+    steps: [
+      'Na aba Início ou Transações, toque em "Registrar Transação" ou "Nova Transação".',
+      'Escolha se é receita ou despesa, informe o valor, a categoria e a data.',
+      'Para corrigir um lançamento, toque nele na lista e edite ou exclua.',
+    ],
+  },
+  {
+    id: 'categories',
+    icon: 'categories',
+    title: 'Categorias',
+    summary: 'Organize seus lançamentos com ícones e cores.',
+    steps: [
+      'O Guardô já traz categorias padrão para você começar.',
+      'Em Mais, toque em "Criar Nova Categoria" para personalizar ícone e cor.',
+      'Se excluir uma categoria com lançamentos, eles passam para "Outros". A categoria "Outros" não pode ser excluída.',
+    ],
+  },
+  {
+    id: 'budgets',
+    icon: 'budget',
+    title: 'Orçamento mensal e alertas',
+    summary: 'Defina um limite de gastos por categoria em cada mês.',
+    steps: [
+      'Na aba Orçamento, toque em "Definir Primeiro Limite" e escolha a categoria e o valor.',
+      'Com 80% do limite gasto, o orçamento ganha um aviso de atenção.',
+      'Com 100% ou mais, o limite aparece como excedido.',
+    ],
+  },
+  {
+    id: 'goals',
+    icon: 'goals',
+    title: 'Cofrinhos',
+    summary: 'Guarde dinheiro para objetivos como reserva ou viagem.',
+    steps: [
+      'Em Mais, abra "Metas & Cofrinhos" e crie um cofrinho com o valor que deseja alcançar.',
+      'Ao guardar dinheiro, o valor sai do saldo da conta: Saldo disponível = receitas − despesas − total guardado nos cofrinhos.',
+      'Só dá para guardar até o saldo disponível em conta.',
+      'Ao retirar, o valor volta para o saldo da conta. Você pode retirar até o que já está guardado no cofrinho.',
+    ],
+  },
+  {
+    id: 'recurring',
+    icon: 'recurring',
+    title: 'Transações recorrentes',
+    summary: 'Para salários e contas fixas que se repetem.',
+    steps: [
+      'Em Mais, abra "Transações Recorrentes" e toque em "Nova".',
+      'Informe o valor, a categoria e a frequência.',
+      'Você pode pausar ou reativar uma regra quando quiser.',
+    ],
+  },
+  {
+    id: 'reports',
+    icon: 'reports',
+    title: 'Relatórios e exportação',
+    summary: 'Veja para onde seu dinheiro está indo.',
+    steps: [
+      'Em Mais, abra "Relatórios & Gráficos" para ver despesas por categoria e o fluxo dos últimos 6 meses.',
+      'Para levar seus dados para fora do app, use "Exportar Dados (CSV / PDF)" em Ajustes.',
+      'O CSV abre em planilhas como o Excel. O PDF gera um relatório mensal para imprimir ou compartilhar.',
+    ],
+  },
+  {
+    id: 'backup',
+    icon: 'backup',
+    title: 'Backup',
+    summary: 'Seus dados ficam só neste aparelho, então guarde uma cópia.',
+    steps: [
+      'Em Mais, abra "Ajustes, Categorias & Backup" e toque em "Exportar Backup" para salvar um arquivo JSON.',
+      'Guarde esse arquivo em um lugar seguro, como seu e-mail ou a nuvem de sua preferência.',
+      'Para restaurar, toque em "Importar de Arquivo JSON" e escolha o arquivo salvo.',
+    ],
+  },
+  {
+    id: 'navigation',
+    icon: 'navigation',
+    title: 'Onde fica cada coisa',
+    summary: 'A barra inferior tem 4 abas: Início, Transações, Orçamento e Mais.',
+    steps: [
+      'Metas, Recorrentes, Relatórios e Ajustes ficam dentro da aba Mais.',
+      'Metas & Cofrinhos: seus objetivos e aportes.',
+      'Transações Recorrentes: contas fixas e salários.',
+      'Relatórios & Gráficos: resumos e gráficos do mês.',
+      'Ajustes, Categorias & Backup: categorias, backup, exportação e limpeza de dados.',
+    ],
+  },
+];
+
+export interface UsageSlide {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  icon: 'receipt' | 'navigation';
+}
+
+/** Slides de uso apresentados no onboarding, depois dos slides iniciais. */
+export const USAGE_SLIDES: UsageSlide[] = [
+  {
+    id: 'first-steps',
+    badge: 'Primeiros Passos',
+    title: 'Registre e acompanhe',
+    subtitle:
+      'Lance suas receitas e despesas, defina limites mensais no Orçamento e guarde dinheiro nos cofrinhos. O saldo da conta já desconta o que está guardado.',
+    icon: 'receipt',
+  },
+  {
+    id: 'where-things-are',
+    badge: 'Como Usar',
+    title: 'Tem mais na aba Mais',
+    subtitle:
+      'Metas, Recorrentes, Relatórios e Ajustes ficam na aba Mais. Lá você também encontra o guia "Como usar" para rever estas dicas quando quiser.',
+    icon: 'navigation',
+  },
+];

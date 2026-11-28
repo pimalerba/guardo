@@ -639,12 +639,29 @@ export default function HomeScreen() {
       </View>
 
       {recentTransactions.length === 0 ? (
-        <ClayEmptyState
-          title="Sem movimentações neste mês"
-          description="Registre suas receitas e despesas para acompanhar seu saldo em tempo real."
-          actionLabel="Registrar Transação"
-          onAction={() => router.push('/transaction-form')}
-        />
+        <>
+          <ClayEmptyState
+            title="Sem movimentações neste mês"
+            description="Registre suas receitas e despesas para acompanhar seu saldo em tempo real."
+            actionLabel="Registrar Transação"
+            onAction={() => router.push('/transaction-form')}
+          />
+          <Pressable
+            onPress={() => router.push('/(tabs)/more/how-to' as any)}
+            accessibilityRole="link"
+            accessibilityLabel="Abrir o guia Como usar o Guardô"
+            style={styles.howToLink}
+          >
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.primary },
+              ]}
+            >
+              Primeira vez por aqui? Veja como usar o Guardô
+            </Text>
+          </Pressable>
+        </>
       ) : (
         recentTransactions.map((tx) => (
           <TransactionRow
@@ -833,6 +850,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 10,
+  },
+  howToLink: {
+    alignSelf: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
   },
   seeAllBtn: {
     flexDirection: 'row',
