@@ -870,12 +870,16 @@ const styles = StyleSheet.create({
   categoryChip: {
     marginBottom: 2,
   },
+  // Quebra de linha com base mínima: o rótulo nunca é espremido em coluna estreita.
   frequencyToggleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 14,
   },
   frequencyChip: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '30%',
+    minWidth: 96,
   },
 });

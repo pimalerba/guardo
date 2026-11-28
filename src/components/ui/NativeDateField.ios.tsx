@@ -1,11 +1,14 @@
 import React, { useMemo } from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { DatePicker, Host } from '@expo/ui/swift-ui';
-import { datePickerStyle, labelsHidden } from '@expo/ui/swift-ui/modifiers';
+import {
+  datePickerStyle,
+  environment,
+  labelsHidden,
+} from '@expo/ui/swift-ui/modifiers';
 import { format } from 'date-fns';
 import { Calendar } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
-import { formatDateShortPtBR } from '@/utils/date';
 
 export interface NativeDateFieldProps {
   label?: string;
@@ -80,18 +83,6 @@ export function NativeDateField({
       >
         <View style={styles.leftRow}>
           <Calendar size={18} color={theme.colors.textSecondary} />
-          <Text
-            style={[
-              theme.typography.body,
-              {
-                color: theme.colors.textPrimary,
-                marginLeft: 10,
-                fontFamily: theme.fontFamilies.bold,
-              },
-            ]}
-          >
-            {formatDateShortPtBR(value)}
-          </Text>
         </View>
 
         <Host
@@ -102,10 +93,14 @@ export function NativeDateField({
           style={styles.host}
         >
           <DatePicker
-            title="Selecionar data"
+            title={label || 'Selecionar data'}
             selection={selectedDate}
             displayedComponents={['date']}
-            modifiers={[datePickerStyle('compact'), labelsHidden()]}
+            modifiers={[
+              datePickerStyle('compact'),
+              labelsHidden(),
+              environment('locale', 'pt-BR'),
+            ]}
             onDateChange={handleDateChange}
           />
         </Host>
