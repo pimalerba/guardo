@@ -9,12 +9,12 @@ import React, {
 import { useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
 import { Storage } from 'expo-sqlite/kv-store';
-import { AppTheme, darkTheme, lightTheme } from './index';
+import { AppTheme, darkTheme, lightTheme } from './themes';
 import { getDatabase } from '@/db';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 
-const STORAGE_KEY = 'clayfin_theme_preference';
+const STORAGE_KEY = 'guardo_theme_preference';
 const DB_META_KEY = 'theme_preference';
 
 interface ThemeContextValue {

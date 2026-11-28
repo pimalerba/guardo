@@ -2,7 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import { runMigrations } from './migrations';
 import { seedDefaultCategories } from './seed';
 
-const DATABASE_NAME = 'clayfin.db';
+const DATABASE_NAME = 'guardo.db';
 
 let dbInstancePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 

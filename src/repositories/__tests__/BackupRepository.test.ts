@@ -89,7 +89,7 @@ describe('BackupRepository (Exportação, Importação e Rollback)', () => {
   it('exporta backup na versão 2 contendo recurring_rules e transações vinculadas', async () => {
     const backup = await BackupRepository.exportBackupData();
 
-    expect(backup.app).toBe('Clayfin');
+    expect(backup.app).toBe('Guardô');
     expect(backup.version).toBe(2);
     expect(backup.data.categories).toHaveLength(1);
     expect(backup.data.recurring_rules).toHaveLength(1);
@@ -99,7 +99,7 @@ describe('BackupRepository (Exportação, Importação e Rollback)', () => {
 
   it('importa backup v1 com sucesso (retrocompatibilidade)', async () => {
     const v1Payload = {
-      app: 'Clayfin' as const,
+      app: 'Guardô' as const,
       version: 1,
       exported_at: '2026-10-26T12:00:00Z',
       data: {
@@ -147,7 +147,7 @@ describe('BackupRepository (Exportação, Importação e Rollback)', () => {
   it('faz ROLLBACK automático se a importação falhar no meio, preservando o estado anterior', async () => {
     // Payload malformado que causa falha no SQLite (ex.: chave estrangeira inválida)
     const brokenPayload = {
-      app: 'Clayfin' as const,
+      app: 'Guardô' as const,
       version: 2,
       exported_at: '2026-10-26T12:00:00Z',
       data: {

@@ -114,7 +114,7 @@ describe('Cálculo de progresso de metas / cofrinhos', () => {
 
 describe('Validação do formato de backup JSON', () => {
   const validBackup = {
-    app: 'Clayfin',
+    app: 'Guardô',
     version: 1,
     exported_at: '2026-10-26T12:00:00.000Z',
     data: {
@@ -146,7 +146,7 @@ describe('Validação do formato de backup JSON', () => {
     },
   };
 
-  it('aceita um payload JSON válido do Clayfin', () => {
+  it('aceita um payload JSON válido do Guardô', () => {
     const result = validateBackupPayload(JSON.stringify(validBackup));
     expect(result.valid).toBe(true);
     expect(result.payload?.data.transactions).toHaveLength(1);

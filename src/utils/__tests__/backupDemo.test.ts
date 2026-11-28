@@ -17,7 +17,7 @@ describe('Validação do arquivo demo para loja (docs/loja/backup-demo.json)', (
     expect(result.payload).toBeDefined();
 
     const payload = result.payload!;
-    expect(payload.app).toBe('Clayfin');
+    expect(payload.app).toBe('Guardô');
     expect(payload.version).toBe(2);
 
     // Valida presença de registros de cada domínio

@@ -1,6 +1,6 @@
-# Clayfin — Controle de Finanças Pessoais (100% Offline)
+# Guardô — Controle de Finanças Pessoais (100% Offline)
 
-**Clayfin** é um aplicativo móvel de finanças pessoais construído com **Expo (React Native) + TypeScript**, projetado com estética **Claymorphism minimalista e tátil** e funcionamento **100% local (SQLite)** — sem login, sem contas, sem telemetria e sem envio de dados para servidores externos.
+**Guardô** é um aplicativo móvel de finanças pessoais construído com **Expo (React Native) + TypeScript**, projetado com estética **Claymorphism minimalista e tátil** e funcionamento **100% local (SQLite)** — sem login, sem contas, sem telemetria e sem envio de dados para servidores externos.
 
 ---
 
@@ -42,7 +42,7 @@
 
 ## 🏗️ Arquitetura do Projeto
 
-O Clayfin adota uma separação rigorosa de camadas para garantir que a UI seja totalmente independente da persistência:
+O Guardô adota uma separação rigorosa de camadas para garantir que a UI seja totalmente independente da persistência:
 
 ```text
 src/
@@ -51,7 +51,7 @@ src/
       _layout.tsx      # Android/Web: Tabs + ClayTabBar customizada
       _layout.ios.tsx  # iOS: NativeTabs (UITabBarController, SF Symbols, Liquid Glass)
       more/            # Pilha de "Mais": Recorrentes, Metas, Relatórios, Ajustes
-    onboarding.tsx     # Onboarding de boas-vindas com o logo Clayfin
+    onboarding.tsx     # Onboarding de boas-vindas com o logo Guardô
     transaction-form.tsx  # Criação/edição com opção de recorrência
     category-form.tsx
     goal-form.tsx

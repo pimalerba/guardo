@@ -5,9 +5,9 @@ import {
   validateBackupPayload,
 } from '@/utils/backup';
 
-describe('Validação estrita de backups do Clayfin (v1 e v2)', () => {
+describe('Validação estrita de backups do Guardô (v1 e v2)', () => {
   const baseValidBackupV1 = {
-    app: 'Clayfin',
+    app: 'Guardô',
     version: 1,
     exported_at: '2026-10-26T12:00:00.000Z',
     data: {
@@ -73,7 +73,7 @@ describe('Validação estrita de backups do Clayfin (v1 e v2)', () => {
   };
 
   const baseValidBackupV2 = {
-    app: 'Clayfin',
+    app: 'Guardô',
     version: 2,
     exported_at: '2026-10-26T12:00:00.000Z',
     data: {
@@ -139,13 +139,52 @@ describe('Validação estrita de backups do Clayfin (v1 e v2)', () => {
     expect(res.payload?.data.recurring_rules).toHaveLength(1);
   });
 
+  it.each(['Guardô', 'Guardo', 'GUARDÔ', 'guardo', ' guardô '])(
+    'aceita o nome atual "%s" e normaliza para "Guardô"',
+    (name) => {
+      const res = validateBackupPayload({ ...baseValidBackupV2, app: name });
+      expect(res.valid).toBe(true);
+      expect(res.payload?.app).toBe('Guardô');
+    }
+  );
+
+  it.each(['Cofrim', 'cofrim', 'COFRIM'])(
+    'aceita backups antigos com app "%s" e normaliza para "Guardô"',
+    (name) => {
+      const res = validateBackupPayload({ ...baseValidBackupV2, app: name });
+      expect(res.valid).toBe(true);
+      expect(res.payload?.app).toBe('Guardô');
+    }
+  );
+
+  it.each(['Clayfin', 'clayfin', 'CLAYFIN'])(
+    'aceita backups antigos com app "%s" e normaliza para "Guardô"',
+    (name) => {
+      const res = validateBackupPayload({ ...baseValidBackupV2, app: name });
+      expect(res.valid).toBe(true);
+      expect(res.payload?.app).toBe('Guardô');
+    }
+  );
+
+  it.each(['Outro', '', 'Guardôs'])('rejeita backups de outro aplicativo ("%s")', (name) => {
+    const res = validateBackupPayload({ ...baseValidBackupV2, app: name });
+    expect(res.valid).toBe(false);
+    expect(res.error).toContain('não pertence ao aplicativo Guardô');
+  });
+
+  it('rejeita backups sem o campo app', () => {
+    const { app: _app, ...semApp } = baseValidBackupV2;
+    const res = validateBackupPayload(semApp);
+    expect(res.valid).toBe(false);
+  });
+
   describe('Validação de versão', () => {
     it('rejeita backups com versão acima de 2 e orienta a atualizar o app', () => {
       const futureBackup = { ...baseValidBackupV2, version: 3 };
       const res = validateBackupPayload(futureBackup);
       expect(res.valid).toBe(false);
       expect(res.error).toContain('mais recente do que a versão suportada');
-      expect(res.error).toContain('atualize o Clayfin');
+      expect(res.error).toContain('atualize o Guardô');
     });
 
     it('rejeita backups com versão 0 ou número inválido', () => {

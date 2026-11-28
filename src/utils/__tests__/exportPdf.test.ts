@@ -70,7 +70,7 @@ describe('Geração de Relatório PDF/HTML (exportPdf)', () => {
 
       // Metadados e título
       expect(html).toContain('<!DOCTYPE html>');
-      expect(html).toContain('Clayfin');
+      expect(html).toContain('Guardô');
       expect(html).toContain('Relatório Mensal — Outubro de 2026');
       expect(html).toContain('27/10/2026 17:30');
 

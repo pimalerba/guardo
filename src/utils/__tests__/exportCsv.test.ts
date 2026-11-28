@@ -165,7 +165,7 @@ describe('Exportação CSV para Excel Brasileiro (exportCsv)', () => {
       const csv = buildMonthlyReportCsv(reportData);
 
       expect(csv.charCodeAt(0)).toBe(0xfeff);
-      expect(csv).toContain('RELATÓRIO MENSAL CLAYFIN - Outubro de 2026');
+      expect(csv).toContain('RELATÓRIO MENSAL GUARDÔ - Outubro de 2026');
       expect(csv).toContain('"5000,00";"3500,00";"1500,00"');
       expect(csv).toContain('DESPESAS POR CATEGORIA');
       expect(csv).toContain('"Alimentação";"1500,00";"42,9%"');

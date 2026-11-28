@@ -220,7 +220,7 @@ function RootLayoutInner() {
               { color: theme.colors.textSecondary },
             ]}
           >
-            Não foi possível inicializar o banco de dados local do Clayfin. Seus
+            Não foi possível inicializar o banco de dados local do Guardô. Seus
             dados continuam salvos com segurança no aparelho.
           </Text>
           {dbErrorMessage ? (

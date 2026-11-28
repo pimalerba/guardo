@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ClayfinBackupPayload } from '@/types';
+import { GuardoBackupPayload } from '@/types';
 
 export const CURRENT_BACKUP_VERSION = 2;
 export const SUPPORTED_BACKUP_VERSIONS = [1, 2] as const;
@@ -121,12 +121,29 @@ const recurringRuleSchema = z.object({
   created_at: z.string().min(1),
 });
 
-export const clayfinBackupSchema = z.object({
-  app: z.literal('Clayfin', {
-    errorMap: () => ({
-      message: 'O arquivo não pertence ao aplicativo Clayfin.',
-    }),
-  }),
+/** Nomes aceitos no campo `app` (comparados sem acento e sem diferenciar maiúsculas). */
+const ACCEPTED_BACKUP_APP_NAMES = ['guardo', 'cofrim', 'clayfin'];
+
+function normalizeAppName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+export const guardoBackupSchema = z.object({
+  // Aceita "Guardô" e os nomes antigos ("Cofrim", "Clayfin"); normaliza para "Guardô".
+  app: z
+    .string({
+      errorMap: () => ({
+        message: 'O arquivo não pertence ao aplicativo Guardô.',
+      }),
+    })
+    .refine((v) => ACCEPTED_BACKUP_APP_NAMES.includes(normalizeAppName(v)), {
+      message: 'O arquivo não pertence ao aplicativo Guardô.',
+    })
+    .transform(() => 'Guardô' as const),
   version: z.number().int(),
   exported_at: z.string().min(1, 'Data de exportação obrigatória'),
   data: z.object({
@@ -141,12 +158,12 @@ export const clayfinBackupSchema = z.object({
 
 export interface BackupValidationResult {
   valid: boolean;
-  payload?: ClayfinBackupPayload;
+  payload?: GuardoBackupPayload;
   error?: string;
 }
 
 /**
- * Função pura que valida uma string ou objeto JSON do backup do Clayfin,
+ * Função pura que valida uma string ou objeto JSON do backup do Guardô,
  * conferindo versão, estrutura, duplicidade de IDs e integridade referencial.
  */
 export function validateBackupPayload(rawInput: unknown): BackupValidationResult {
@@ -173,7 +190,7 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
     if (parsedJson.version > CURRENT_BACKUP_VERSION) {
       return {
         valid: false,
-        error: `A versão deste backup (v${parsedJson.version}) é mais recente do que a versão suportada por este aplicativo (v${CURRENT_BACKUP_VERSION}). Por favor, atualize o Clayfin.`,
+        error: `A versão deste backup (v${parsedJson.version}) é mais recente do que a versão suportada por este aplicativo (v${CURRENT_BACKUP_VERSION}). Por favor, atualize o Guardô.`,
       };
     }
     if (!SUPPORTED_BACKUP_VERSIONS.includes(parsedJson.version as any)) {
@@ -184,7 +201,7 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
     }
   }
 
-  const result = clayfinBackupSchema.safeParse(parsedJson);
+  const result = guardoBackupSchema.safeParse(parsedJson);
   if (!result.success) {
     const firstIssue = result.error.issues[0];
     const pathStr = firstIssue?.path.join('.') || 'arquivo';
@@ -350,6 +367,6 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
 
   return {
     valid: true,
-    payload: result.data as ClayfinBackupPayload,
+    payload: result.data as GuardoBackupPayload,
   };
 }

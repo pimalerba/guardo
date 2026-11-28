@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Clayfin",
-    "slug": "clayfin",
+    "name": "Guardô",
+    "slug": "guardo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "clayfin",
+    "scheme": "guardo",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {

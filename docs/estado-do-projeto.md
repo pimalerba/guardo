@@ -1,4 +1,4 @@
-# Estado do Projeto — Clayfin
+# Estado do Projeto — Guardô
 
 Este documento consolida o estado atual do aplicativo, sua arquitetura, decisões técnicas fundamentais, pendências e itens que dependem de build nativo. Ele serve como ponto de partida rápido para novas sessões e agentes de desenvolvimento.
 
@@ -6,7 +6,7 @@ Este documento consolida o estado atual do aplicativo, sua arquitetura, decisõe
 
 ## 1. Visão Geral e Propósito
 
-- **Nome:** Clayfin
+- **Nome:** Guardô
 - **Proposta:** Aplicativo móvel de controle financeiro pessoal com visual tátil no estilo **Claymorphism minimalista**, com acabamentos em vidro nativo (**Liquid Glass**) no iOS 26+.
 - **Princípio Fundamental:** **100% offline, local e privado**.
   - Não há backend, servidores, telemetria nem autenticação remota.
@@ -68,7 +68,7 @@ Os itens abaixo **não funcionam no Expo Go** e exigem build nativo (`developmen
 ## 5. Pendências para Lançamento nas Lojas
 
 1. **Definição de Identificadores Definitivos:**
-   - Definir `ios.bundleIdentifier` (ex.: `com.<desenvolvedor>.clayfin`) e `android.package` no `app.json`.
+   - Definir `ios.bundleIdentifier` (ex.: `com.<desenvolvedor>.guardo`) e `android.package` no `app.json`.
 2. **Contas de Desenvolvedor:**
    - Apple Developer Program (anual, US\$ 99) e Google Play Console (taxa única de US\$ 25).
 3. **Configuração de Build (`eas.json`):**

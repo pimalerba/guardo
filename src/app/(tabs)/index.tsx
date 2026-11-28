@@ -697,7 +697,7 @@ export default function HomeScreen() {
                     { color: theme.colors.primary, marginLeft: 4 },
                   ]}
                 >
-                  Clayfin • 100% Local
+                  Guardô • 100% Local
                 </Text>
               </View>
               <Text
