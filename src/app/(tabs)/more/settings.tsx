@@ -77,7 +77,7 @@ export default function SettingsScreen() {
     try {
       const payload = await exportMutation.mutateAsync();
       const jsonContent = JSON.stringify(payload, null, 2);
-      const filename = `cofrim-backup-${getTodayISO()}.json`;
+      const filename = `guardo-backup-${getTodayISO()}.json`;
 
       if (Platform.OS === 'web') {
         Alert.alert('Backup Gerado', jsonContent.slice(0, 400) + '...');
@@ -95,7 +95,7 @@ export default function SettingsScreen() {
       if (canShare) {
         await Sharing.shareAsync(backupFile.uri, {
           mimeType: 'application/json',
-          dialogTitle: 'Exportar Backup do Cofrim',
+          dialogTitle: 'Exportar Backup do Guardô',
         });
       } else {
         Alert.alert('Backup salvo', `Arquivo salvo em: ${backupFile.uri}`);

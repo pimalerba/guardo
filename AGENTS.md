@@ -1,12 +1,12 @@
-# Guia do Agente - Cofrim
+# Guia do Agente - Guardô
 
-Este é o documento de contexto e diretrizes arquiteturais para agentes que forem atuar no **Cofrim**. Leia com atenção antes de realizar qualquer alteração no código.
+Este é o documento de contexto e diretrizes arquiteturais para agentes que forem atuar no **Guardô**. Leia com atenção antes de realizar qualquer alteração no código.
 
 ---
 
 ## 1. Visão Geral do Projeto
 
-- **Nome**: Cofrim
+- **Nome**: Guardô
 - **Propósito**: Aplicativo móvel de controle de finanças pessoais com interface minimalista e tátil no estilo **Claymorphism**.
 - **Princípio Fundamental**: **100% offline e local**.
   - Não há backend, servidores, autenticação remota ou sincronização na nuvem por padrão.

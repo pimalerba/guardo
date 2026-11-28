@@ -1,18 +1,18 @@
-# Metadados para as Lojas de Aplicativos — Cofrim
+# Metadados para as Lojas de Aplicativos — Guardô
 
-Este documento reúne todos os textos, palavras-chave, requisitos visuais e notas de revisão para publicação do **Cofrim** na **Apple App Store** e no **Google Play Console**, em Português do Brasil (`pt-BR`) e em Inglês (`en-US`), com a contagem exata de caracteres e conformidade rigorosa com os limites oficiais de cada plataforma.
+Este documento reúne todos os textos, palavras-chave, requisitos visuais e notas de revisão para publicação do **Guardô** na **Apple App Store** e no **Google Play Console**, em Português do Brasil (`pt-BR`) e em Inglês (`en-US`), com a contagem exata de caracteres e conformidade rigorosa com os limites oficiais de cada plataforma.
 
 ---
 
-## 1. Pesquisa Informal sobre o Nome "Cofrim"
+## 1. Pesquisa Informal sobre o Nome "Guardô"
 
 > [!NOTE]
 > Esta análise é de caráter técnico e mercadológico informativo, não constituindo parecer ou aconselhamento jurídico de propriedade intelectual.
 
-- **Nome escolhido:** **Cofrim** — remete ao recurso "cofrinho" do app (metas de poupança) e ao tema de finanças pessoais.
+- **Nome escolhido:** **Guardô** — remete ao ato de guardar dinheiro, o coração do recurso "cofrinho" do app (metas de poupança), com tom próximo e informal.
 - **Pendente de verificação (ainda NÃO conferido):**
-  - Disponibilidade do nome "Cofrim" na **Apple App Store**.
-  - Disponibilidade do nome "Cofrim" na **Google Play Store**.
+  - Disponibilidade do nome "Guardô" na **Apple App Store**.
+  - Disponibilidade do nome "Guardô" na **Google Play Store**.
   - Registros e pedidos de marca no **INPI** (classes relacionadas a software e serviços financeiros).
   - Só considere o nome definitivo (e defina bundle identifier e package do Android) após essas três conferências.
 
@@ -36,7 +36,7 @@ Este documento reúne todos os textos, palavras-chave, requisitos visuais e nota
 
 #### Nome do App (23 / 30 caracteres)
 ```text
-Cofrim: Finanças e Metas
+Guardô: Finanças e Metas
 ```
 
 #### Subtítulo (29 / 30 caracteres)
@@ -56,7 +56,7 @@ finanças,gastos,orçamento,cofrinho,metas,offline,privacidade,despesas,contas,p
 
 #### Novidades da Versão 1.0.0 (318 / 4.000 caracteres)
 ```text
-Bem-vindo ao Cofrim!
+Bem-vindo ao Guardô!
 • Design Claymorphism tátil com suporte a Modo Escuro.
 • Suporte nativo a Liquid Glass no iOS 26+.
 • Transações recorrentes automáticas (salário e contas fixas).
@@ -68,9 +68,9 @@ Bem-vindo ao Cofrim!
 
 #### Descrição Completa (1.890 / 4.000 caracteres)
 ```text
-O Cofrim é o aplicativo de finanças pessoais criado para quem valoriza simplicidade, beleza visual e privacidade absoluta. 
+O Guardô é o aplicativo de finanças pessoais criado para quem valoriza simplicidade, beleza visual e privacidade absoluta. 
 
-Com uma interface minimalista e tátil no estilo Claymorphism, o Cofrim funciona 100% offline: suas informações financeiras ficam salvas exclusivamente na memória do seu aparelho, sem cadastro, sem conexão com servidores e sem compartilhamento com terceiros.
+Com uma interface minimalista e tátil no estilo Claymorphism, o Guardô funciona 100% offline: suas informações financeiras ficam salvas exclusivamente na memória do seu aparelho, sem cadastro, sem conexão com servidores e sem compartilhamento com terceiros.
 
 PRINCIPAIS FUNCIONALIDADES:
 
@@ -78,10 +78,10 @@ PRINCIPAIS FUNCIONALIDADES:
 Registre receitas e despesas com agilidade. Acompanhe seu saldo diário e filtre seus lançamentos por mês, tipo ou categoria. Personalize categorias com cores suaves e ícones exclusivos.
 
 • CONTAS FIXAS E RECORRENTES
-Cadastre assinaturas, salários e despesas periódicas com frequência semanal, mensal ou anual. O motor inteligente do Cofrim gera suas ocorrências automaticamente no dia correto, sem duplicar registros.
+Cadastre assinaturas, salários e despesas periódicas com frequência semanal, mensal ou anual. O motor inteligente do Guardô gera suas ocorrências automaticamente no dia correto, sem duplicar registros.
 
 • ORÇAMENTO MENSAL COM ALERTAS
-Defina um teto de gastos para cada categoria no mês. O Cofrim avisa visualmente quando você atingir 80% do limite ou quando o orçamento for ultrapassado.
+Defina um teto de gastos para cada categoria no mês. O Guardô avisa visualmente quando você atingir 80% do limite ou quando o orçamento for ultrapassado.
 
 • COFRINHOS E METAS DE ECONOMIA
 Crie metas com valores-alvo e prazos. Guardar dinheiro abate o saldo disponível em conta em tempo real, ajudando você a reservar recursos com disciplina.
@@ -105,7 +105,7 @@ Visual harmonioso com suporte automático ao tema do sistema, alto contraste par
 
 #### App Name (26 / 30 characters)
 ```text
-Cofrim: Budget & Expenses
+Guardô: Budget & Expenses
 ```
 
 #### Subtitle (29 / 30 characters)
@@ -125,7 +125,7 @@ budget,expense,tracker,finance,money,offline,private,piggy bank,savings,excel,cs
 
 #### What's New in Version 1.0.0 (310 / 4,000 characters)
 ```text
-Welcome to Cofrim!
+Welcome to Guardô!
 • Tactile Claymorphism design with Dark Mode support.
 • Native Liquid Glass visual polish on iOS 26+.
 • Automated recurring transactions (salary, subscriptions).
@@ -137,9 +137,9 @@ Welcome to Cofrim!
 
 #### Full Description (1,845 / 4,000 characters)
 ```text
-Cofrim is the personal finance app crafted for those who value elegance, simplicity, and absolute privacy.
+Guardô is the personal finance app crafted for those who value elegance, simplicity, and absolute privacy.
 
-Featuring a clean, tactile Claymorphism interface, Cofrim operates 100% offline: your financial data lives exclusively on your device. No accounts, no remote servers, no telemetry, and zero tracking.
+Featuring a clean, tactile Claymorphism interface, Guardô operates 100% offline: your financial data lives exclusively on your device. No accounts, no remote servers, no telemetry, and zero tracking.
 
 CORE FEATURES:
 
@@ -147,7 +147,7 @@ CORE FEATURES:
 Log transactions in seconds. View daily running balances and filter history by month, type, or custom categories with pleasant pastel color palettes.
 
 • RECURRING TRANSACTIONS & BILLS
-Automate your routine: set up weekly, monthly, or yearly recurring rules for rent, salaries, and streaming subscriptions. Cofrim calculates and creates upcoming dues cleanly and idempotently.
+Automate your routine: set up weekly, monthly, or yearly recurring rules for rent, salaries, and streaming subscriptions. Guardô calculates and creates upcoming dues cleanly and idempotently.
 
 • MONTHLY BUDGETS WITH VISUAL ALERTS
 Set spending ceilings per category. Receive instant visual feedback when reaching 80% (Warning) or exceeding 100% (Over budget).
@@ -183,7 +183,7 @@ Designed with WCAG AA contrast standards, full dark mode integration, and enhanc
 
 #### Nome do app (23 / 30 caracteres)
 ```text
-Cofrim: Finanças e Metas
+Guardô: Finanças e Metas
 ```
 
 #### Breve descrição (79 / 80 caracteres)
@@ -200,7 +200,7 @@ Controle de gastos e orçamento 100% offline, local e privado. Exporte para Exce
 
 #### App Name (26 / 30 characters)
 ```text
-Cofrim: Budget & Expenses
+Guardô: Budget & Expenses
 ```
 
 #### Short Description (78 / 80 characters)
@@ -276,7 +276,7 @@ Instruções para o Testador da Google Play:
 ## 6. Aviso sobre Aconselhamento Financeiro
 
 ### Texto Sugerido:
-> *"O Cofrim é uma ferramenta de organização e planejamento financeiro pessoal de uso estritamente informativo. O aplicativo não oferece serviços financeiros, investimentos, consultoria ou aconselhamento econômico regulamentado."*
+> *"O Guardô é uma ferramenta de organização e planejamento financeiro pessoal de uso estritamente informativo. O aplicativo não oferece serviços financeiros, investimentos, consultoria ou aconselhamento econômico regulamentado."*
 
 ### Onde exibir:
 1. No rodapé da tela de **Relatórios** (`(tabs)/more/reports.tsx`).

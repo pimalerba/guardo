@@ -1,6 +1,6 @@
-# Respostas aos Questionários de Privacidade das Lojas — Cofrim
+# Respostas aos Questionários de Privacidade das Lojas — Guardô
 
-Este guia prático fornece as respostas exatas para preenchimento dos formulários regulatórios de privacidade na **Apple App Store** ("App Privacy") e no **Google Play Console** ("Data safety / Segurança dos dados"), com base na auditoria estrita do código-fonte do Cofrim.
+Este guia prático fornece as respostas exatas para preenchimento dos formulários regulatórios de privacidade na **Apple App Store** ("App Privacy") e no **Google Play Console** ("Data safety / Segurança dos dados"), com base na auditoria estrita do código-fonte do Guardô.
 
 ---
 

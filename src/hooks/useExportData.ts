@@ -31,15 +31,15 @@ export function useExportData() {
           return null;
         }
 
-        let filename = 'cofrim-transacoes-todas.csv';
+        let filename = 'guardo-transacoes-todas.csv';
         if (filters.periodType === 'current_month') {
-          filename = `cofrim-transacoes-${getCurrentMonthISO()}.csv`;
+          filename = `guardo-transacoes-${getCurrentMonthISO()}.csv`;
         } else if (filters.periodType === 'specific_month' && filters.specificMonth) {
-          filename = `cofrim-transacoes-${filters.specificMonth}.csv`;
+          filename = `guardo-transacoes-${filters.specificMonth}.csv`;
         } else if (filters.periodType === 'custom_range') {
           const s = filters.startDate ?? 'inicio';
           const e = filters.endDate ?? 'fim';
-          filename = `cofrim-transacoes-${s}-a-${e}.csv`;
+          filename = `guardo-transacoes-${s}-a-${e}.csv`;
         }
 
         const csvString = buildTransactionsCsv(rows);
@@ -64,7 +64,7 @@ export function useExportData() {
         if (canShare) {
           await Sharing.shareAsync(tempFile.uri, {
             mimeType: 'text/csv',
-            dialogTitle: 'Exportar Transações - Cofrim',
+            dialogTitle: 'Exportar Transações - Guardô',
             UTI: 'public.comma-separated-values-text',
           });
         } else {
@@ -89,7 +89,7 @@ export function useExportData() {
     setIsExporting(true);
     try {
       const data = await ExportRepository.getMonthlyReportData(month);
-      const filename = `cofrim-relatorio-${month}.csv`;
+      const filename = `guardo-relatorio-${month}.csv`;
       const csvString = buildMonthlyReportCsv(data.summary);
 
       if (Platform.OS === 'web') {
@@ -112,7 +112,7 @@ export function useExportData() {
       if (canShare) {
         await Sharing.shareAsync(tempFile.uri, {
           mimeType: 'text/csv',
-          dialogTitle: 'Exportar Relatório - Cofrim',
+          dialogTitle: 'Exportar Relatório - Guardô',
           UTI: 'public.comma-separated-values-text',
         });
       } else {
@@ -152,7 +152,7 @@ export function useExportData() {
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'application/pdf',
-          dialogTitle: 'Exportar Relatório em PDF - Cofrim',
+          dialogTitle: 'Exportar Relatório em PDF - Guardô',
           UTI: '.pdf',
         });
       } else {

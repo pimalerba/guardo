@@ -3,7 +3,7 @@ import { seedDefaultCategories } from '@/db/seed';
 import {
   Budget,
   Category,
-  CofrimBackupPayload,
+  GuardoBackupPayload,
   Goal,
   GoalContribution,
   RecurringRule,
@@ -13,15 +13,15 @@ import {
 const ONBOARDING_KEY = 'onboarding_completed';
 
 export interface IBackupRepository {
-  exportBackupData(): Promise<CofrimBackupPayload>;
-  importBackupData(payload: CofrimBackupPayload): Promise<void>;
+  exportBackupData(): Promise<GuardoBackupPayload>;
+  importBackupData(payload: GuardoBackupPayload): Promise<void>;
   clearAllData(): Promise<void>;
   isOnboardingCompleted(): Promise<boolean>;
   completeOnboarding(): Promise<void>;
 }
 
 export const BackupRepository: IBackupRepository = {
-  async exportBackupData(): Promise<CofrimBackupPayload> {
+  async exportBackupData(): Promise<GuardoBackupPayload> {
     const db = await getDatabase();
     const [
       categories,
@@ -42,7 +42,7 @@ export const BackupRepository: IBackupRepository = {
     ]);
 
     return {
-      app: 'Cofrim',
+      app: 'Guardô',
       version: 2,
       exported_at: new Date().toISOString(),
       data: {
@@ -56,7 +56,7 @@ export const BackupRepository: IBackupRepository = {
     };
   },
 
-  async importBackupData(payload: CofrimBackupPayload): Promise<void> {
+  async importBackupData(payload: GuardoBackupPayload): Promise<void> {
     const db = await getDatabase();
 
     await runInTransaction(db, async (txn) => {

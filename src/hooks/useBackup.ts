@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BackupRepository } from '@/repositories';
-import { CofrimBackupPayload } from '@/types';
+import { GuardoBackupPayload } from '@/types';
 import { queryKeys } from './queryKeys';
 
 export function useOnboardingStatus() {
@@ -31,7 +31,7 @@ export function useImportBackup() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: CofrimBackupPayload) =>
+    mutationFn: (payload: GuardoBackupPayload) =>
       BackupRepository.importBackupData(payload),
     onSuccess: () => {
       queryClient.invalidateQueries();

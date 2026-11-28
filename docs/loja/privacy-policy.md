@@ -1,4 +1,4 @@
-# Privacy Policy — Cofrim
+# Privacy Policy — Guardô
 
 > **Status:** DRAFT FOR DEVELOPER REVIEW  
 > **Last Updated:** October 27, 2026  
@@ -7,31 +7,31 @@
 
 ---
 
-This Privacy Policy clearly outlines how the **Cofrim** mobile application handles your information.
+This Privacy Policy clearly outlines how the **Guardô** mobile application handles your information.
 
-Our commitment is straightforward: **Cofrim is built upon Privacy by Design. We do not collect, do not store on remote servers, and do not share your personal or financial data with third parties.**
+Our commitment is straightforward: **Guardô is built upon Privacy by Design. We do not collect, do not store on remote servers, and do not share your personal or financial data with third parties.**
 
 ---
 
 ## 1. 100% Local Device Storage
 
-1. **No Account Required:** Cofrim does not require registration, login, email address, passwords, or personal identity verification.
+1. **No Account Required:** Guardô does not require registration, login, email address, passwords, or personal identity verification.
 2. **On-Device Database:** All financial records—including transactions, amounts, custom categories, monthly budgets, savings goals, and recurring rules—are stored **exclusively in your device's local memory** using an on-device SQLite database.
-3. **No Cloud Servers:** The application does not communicate with external servers, cloud synchronizers, or remote APIs. Cofrim operates identically whether your device is connected to the internet or completely offline.
+3. **No Cloud Servers:** The application does not communicate with external servers, cloud synchronizers, or remote APIs. Guardô operates identically whether your device is connected to the internet or completely offline.
 
 ---
 
 ## 2. Zero Telemetry, Analytics, or Advertising
 
 - **No Analytics / Telemetry:** We do not embed behavioral tracking SDKs (such as Firebase Analytics, Google Analytics, Mixpanel, or Facebook SDK).
-- **No Advertising:** Cofrim displays no third-party advertisements and accesses no advertising identifiers (such as IDFA on iOS or GAID on Android).
-- **No Cookies:** As a native offline mobile application, Cofrim does not use browser cookies.
+- **No Advertising:** Guardô displays no third-party advertisements and accesses no advertising identifiers (such as IDFA on iOS or GAID on Android).
+- **No Cookies:** As a native offline mobile application, Guardô does not use browser cookies.
 
 ---
 
 ## 3. Backups & Data Export (CSV & PDF)
 
-Cofrim gives you full data sovereignty:
+Guardô gives you full data sovereignty:
 
 1. **JSON Database Backups:** You may generate a full copy of your database in structured JSON format.
 2. **CSV Spreadsheets & PDF Reports:** You can export transaction logs to CSV spreadsheets (optimized for Microsoft Excel and Google Sheets) or generate printable executive PDF summaries.
@@ -44,14 +44,14 @@ Cofrim gives you full data sovereignty:
 
 ## 4. Operating System Permissions
 
-Cofrim requests only minimal, isolated system permissions necessary for user-initiated actions:
+Guardô requests only minimal, isolated system permissions necessary for user-initiated actions:
 - **Files / Document Picker:** Triggered strictly when you choose to import a `.json` backup file or save an exported spreadsheet/PDF report.
 
 ---
 
 ## 5. What Would Change if Cloud Sync Is Ever Introduced?
 
-Currently, Cofrim is **100% local and offline**.
+Currently, Guardô is **100% local and offline**.
 
 If an optional cloud sync or remote backup feature is ever created in the future:
 1. Such functionality will remain **strictly optional**—offline mode will always remain fully functional.
@@ -68,7 +68,7 @@ We may update this policy periodically to reflect future software enhancements o
 
 ## 7. Contact Us
 
-If you have questions, feedback, or concerns regarding your privacy while using Cofrim, please contact:
+If you have questions, feedback, or concerns regarding your privacy while using Guardô, please contact:
 
 - **Email:** `[INSERT SUPPORT / PRIVACY EMAIL]`
 - **Website:** `[INSERT REPOSITORY OR WEBSITE URL]`

@@ -14,7 +14,7 @@ import { getDatabase } from '@/db';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 
-const STORAGE_KEY = 'cofrim_theme_preference';
+const STORAGE_KEY = 'guardo_theme_preference';
 const DB_META_KEY = 'theme_preference';
 
 interface ThemeContextValue {

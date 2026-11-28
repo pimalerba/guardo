@@ -69,7 +69,7 @@ export default function MoreScreen() {
               { color: theme.colors.textSecondary, marginTop: 2 },
             ]}
           >
-            Acesse seus cofrinhos, relatórios detalhados e ajustes do Cofrim
+            Acesse seus cofrinhos, relatórios detalhados e ajustes do Guardô
           </Text>
         </View>
 

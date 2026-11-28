@@ -119,8 +119,8 @@ export interface MonthlyCashflowPoint {
   expense_cents: number;
 }
 
-export interface CofrimBackupPayload {
-  app: 'Cofrim';
+export interface GuardoBackupPayload {
+  app: 'Guardô';
   version: number;
   exported_at: string;
   data: {

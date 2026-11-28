@@ -1,4 +1,4 @@
-# Política de Privacidade — Cofrim
+# Política de Privacidade — Guardô
 
 > **Status:** RASCUNHO PARA REVISÃO DO DESENVOLVEDOR  
 > **Última Atualização:** 27 de outubro de 2026  
@@ -7,17 +7,17 @@
 
 ---
 
-Esta Política de Privacidade descreve de forma clara e transparente como o aplicativo **Cofrim** trata suas informações. 
+Esta Política de Privacidade descreve de forma clara e transparente como o aplicativo **Guardô** trata suas informações. 
 
-Nosso compromisso é absoluto: **o Cofrim foi concebido sob o princípio de Privacidade por Padrão (Privacy by Design). Não coletamos, não armazenamos em servidores remotos e não compartilhamos seus dados com terceiros.**
+Nosso compromisso é absoluto: **o Guardô foi concebido sob o princípio de Privacidade por Padrão (Privacy by Design). Não coletamos, não armazenamos em servidores remotos e não compartilhamos seus dados com terceiros.**
 
 ---
 
 ## 1. Armazenamento 100% Local no Dispositivo
 
-1. **Sem Criação de Conta:** O Cofrim não exige cadastro, nome, e-mail, telefone, CPF, senhas ou qualquer dado de identificação pessoal.
+1. **Sem Criação de Conta:** O Guardô não exige cadastro, nome, e-mail, telefone, CPF, senhas ou qualquer dado de identificação pessoal.
 2. **Banco de Dados no Dispositivo:** Todas as informações registradas no aplicativo — incluindo transações, valores, categorias, orçamentos, metas de economia e regras recorrentes — são gravadas **exclusivamente na memória interna do seu próprio dispositivo**, utilizando um banco de dados SQLite local.
-3. **Sem Servidores ou Nuvem:** O aplicativo não se comunica com servidores externos, APIs de terceiros ou serviços em nuvem para sincronização de dados. Se o seu dispositivo estiver sem conexão com a internet, o Cofrim continuará funcionando normalmente com todos os seus recursos.
+3. **Sem Servidores ou Nuvem:** O aplicativo não se comunica com servidores externos, APIs de terceiros ou serviços em nuvem para sincronização de dados. Se o seu dispositivo estiver sem conexão com a internet, o Guardô continuará funcionando normalmente com todos os seus recursos.
 
 ---
 
@@ -31,7 +31,7 @@ Nosso compromisso é absoluto: **o Cofrim foi concebido sob o princípio de Priv
 
 ## 3. Backups e Exportação de Dados (CSV e PDF)
 
-O Cofrim oferece ferramentas para que você tenha controle absoluto e soberania sobre seus próprios dados financeiros:
+O Guardô oferece ferramentas para que você tenha controle absoluto e soberania sobre seus próprios dados financeiros:
 
 1. **Arquivos de Backup JSON:** O aplicativo permite exportar uma cópia integral do seu banco de dados em formato de arquivo JSON.
 2. **Exportação de Planilhas CSV e Relatórios PDF:** Você pode gerar relatórios executivos em formato PDF ou planilhas CSV compatíveis com o Microsoft Excel e Google Planilhas.
@@ -44,14 +44,14 @@ O Cofrim oferece ferramentas para que você tenha controle absoluto e soberania 
 
 ## 4. Permissões do Sistema Operacional
 
-O Cofrim solicita apenas permissões técnicas estritamente necessárias para o seu funcionamento autônomo:
+O Guardô solicita apenas permissões técnicas estritamente necessárias para o seu funcionamento autônomo:
 - **Armazenamento / Acesso a Arquivos:** Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (`.json`) ou salvar um relatório exportado.
 
 ---
 
 ## 5. O que Mudaria se Houvesse Sincronização na Nuvem?
 
-Atualmente, o Cofrim é **100% local e offline**. 
+Atualmente, o Guardô é **100% local e offline**. 
 
 Caso uma funcionalidade opcional de sincronização remota ou backup em nuvem venha a ser desenvolvida em versões futuras:
 1. Essa funcionalidade será estritamente **opcional** — o modo offline continuará plenamente funcional.
@@ -68,7 +68,7 @@ Podemos atualizar esta política periodicamente para refletir eventuais melhoria
 
 ## 7. Contato e Dúvidas
 
-Para qualquer dúvida, sugestão ou esclarecimento sobre a privacidade do aplicativo Cofrim, entre em contato:
+Para qualquer dúvida, sugestão ou esclarecimento sobre a privacidade do aplicativo Guardô, entre em contato:
 
 - **E-mail:** `[INSERIR E-MAIL DE SUPORTE / CONTATO]`
 - **Website:** `[INSERIR URL DO SITE OU REPOSITÓRIO GITHUB]`

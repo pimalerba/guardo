@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Cofrim",
-    "slug": "cofrim",
+    "name": "Guardô",
+    "slug": "guardo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "cofrim",
+    "scheme": "guardo",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
