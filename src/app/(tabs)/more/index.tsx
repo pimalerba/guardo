@@ -4,6 +4,7 @@ import { router, useScrollToTop } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BarChart3,
+  BookOpen,
   ChevronRight,
   FolderKanban,
   PiggyBank,
@@ -257,6 +258,42 @@ export default function MoreScreen() {
                 ]}
               >
                 Personalize ícones e cores para suas receitas e despesas
+              </Text>
+            </View>
+            <ChevronRight size={20} color={theme.colors.textMuted} />
+          </View>
+        </ClayCard>
+
+        <ClayCard
+          radius="xl"
+          onPress={() => router.push('/(tabs)/more/how-to' as any)}
+          style={styles.menuCard}
+        >
+          <View style={styles.menuRow}>
+            <View
+              style={[
+                styles.iconBox,
+                { backgroundColor: theme.colors.secondaryLight },
+              ]}
+            >
+              <BookOpen size={24} color={theme.colors.secondary} />
+            </View>
+            <View style={styles.textCol}>
+              <Text
+                style={[
+                  theme.typography.h3,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                Como usar o Guardô
+              </Text>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Guia rápido de lançamentos, orçamento, cofrinhos e backup
               </Text>
             </View>
             <ChevronRight size={20} color={theme.colors.textMuted} />

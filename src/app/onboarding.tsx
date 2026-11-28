@@ -3,11 +3,14 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  Compass,
   DownloadCloud,
   PiggyBank,
+  Receipt,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react-native';
+import { USAGE_SLIDES } from '@/utils/howToContent';
 import { useAppTheme } from '@/theme';
 import { useCompleteOnboarding, useWindowClass } from '@/hooks';
 import { ClayButton, ClayCard } from '@/components/ui';
@@ -34,6 +37,12 @@ const SLIDES = [
     icon: DownloadCloud,
     badge: 'Dica Importante',
   },
+  ...USAGE_SLIDES.map((slide) => ({
+    title: slide.title,
+    subtitle: slide.subtitle,
+    icon: slide.icon === 'receipt' ? Receipt : Compass,
+    badge: slide.badge,
+  })),
 ];
 
 export default function OnboardingScreen() {
