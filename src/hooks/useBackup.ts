@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BackupRepository } from '@/repositories';
 import { GuardoBackupPayload } from '@/types';
+import { markOnboardingCompletedInCache } from './onboardingCache';
 import { queryKeys } from './queryKeys';
 
 export function useOnboardingStatus() {
@@ -16,7 +17,7 @@ export function useCompleteOnboarding() {
   return useMutation({
     mutationFn: () => BackupRepository.completeOnboarding(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.onboarding });
+      markOnboardingCompletedInCache(queryClient);
     },
   });
 }
