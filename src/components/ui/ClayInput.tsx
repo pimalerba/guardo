@@ -28,6 +28,18 @@ export interface ClayInputProps extends Omit<TextInputProps, 'onChangeText' | 'v
   onChangeCents?: (cents: number) => void;
 }
 
+const CURRENCY_LINE_HEIGHT_RATIO = 1.4;
+
+/**
+ * Fonte do campo de valor conforme o tamanho do texto exibido
+ * (ex.: "R$ 100,00" = 9 caracteres; "R$ 1.234.567,89" = 15).
+ */
+export function getCurrencyFontSize(textLength: number): number {
+  if (textLength <= 12) return 22;
+  if (textLength <= 15) return 19;
+  return 16;
+}
+
 export function ClayInput({
   label,
   value,
@@ -55,6 +67,19 @@ export function ClayInput({
   };
 
   const displayValue = isCurrency ? formatCentsForInput(valueCents) : value;
+
+  // Campo de valor: o tamanho da fonte diminui conforme o texto cresce e o
+  // lineHeight acompanha a fonte (a Nunito ExtraBold tem ascendentes altos e
+  // é cortada quando o lineHeight herdado de `body` é menor que o fontSize).
+  const currencyFontSize = getCurrencyFontSize(displayValue?.length ?? 0);
+  const currencyTextStyle = isCurrency
+    ? {
+        fontFamily: theme.fontFamilies.extraBold,
+        fontSize: currencyFontSize,
+        lineHeight: Math.ceil(currencyFontSize * CURRENCY_LINE_HEIGHT_RATIO),
+        color: theme.colors.textPrimary,
+      }
+    : null;
 
   return (
     <View style={[styles.wrapper, containerStyle]}>
@@ -111,13 +136,11 @@ export function ClayInput({
           style={[
             theme.typography.body,
             styles.input,
-            isCurrency && {
-              fontFamily: theme.fontFamilies.extraBold,
-              fontSize: 22,
-              color: theme.colors.textPrimary,
-            },
+            isCurrency && styles.currencyInput,
+            currencyTextStyle,
             !isCurrency && { color: theme.colors.textPrimary },
           ]}
+          maxFontSizeMultiplier={isCurrency ? 1.4 : undefined}
           {...rest}
         />
 
@@ -168,6 +191,10 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     paddingVertical: 10,
+  },
+  currencyInput: {
+    // Folga vertical para ascendentes/descendentes não serem cortados.
+    paddingVertical: 14,
   },
   errorText: {
     marginTop: 5,

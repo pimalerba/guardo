@@ -323,6 +323,7 @@ const styles = StyleSheet.create({
   },
   chipRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 4,
   },
@@ -333,7 +334,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   chipItem: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '45%',
   },
   rangeInputsRow: {
     flexDirection: 'row',

@@ -612,13 +612,17 @@ const styles = StyleSheet.create({
   categoryChip: {
     marginBottom: 4,
   },
+  // Grade 2x2: cada chip ocupa ~metade da linha e quebra para a próxima,
+  // então o rótulo nunca fica espremido, em qualquer largura ou escala de fonte.
   repeatToggleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 4,
   },
   repeatChip: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '45%',
   },
   actionsBlock: {
     marginTop: 4,
