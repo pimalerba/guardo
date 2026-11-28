@@ -25,7 +25,7 @@ export interface PdfReportInput {
 /**
  * Gera o documento HTML estruturado para impressão em PDF.
  * Mantém layout claro (otimizado para impressão econômica em papel), tipografia limpa
- * e elementos visuais no estilo Clayfin.
+ * e elementos visuais no estilo Cofrim.
  */
 export function generateReportHtml(input: PdfReportInput): string {
   const { title, periodLabel, generatedAtFormatted, summary, transactions = [] } = input;
@@ -279,7 +279,7 @@ export function generateReportHtml(input: PdfReportInput): string {
 <body>
   <div class="header">
     <div>
-      <h1 class="brand-title">Clayfin</h1>
+      <h1 class="brand-title">Cofrim</h1>
       <p class="report-subtitle">${escapeHtml(title)} — ${escapeHtml(periodLabel)}</p>
     </div>
     <div class="header-meta">
@@ -398,7 +398,7 @@ export function generateReportHtml(input: PdfReportInput): string {
   }
 
   <div class="footer">
-    <span>Clayfin — Finanças Pessoais com Claymorphism</span>
+    <span>Cofrim — Finanças Pessoais com Claymorphism</span>
     <span>Documento gerado localmente no dispositivo • Sem envio para servidores</span>
   </div>
 </body>

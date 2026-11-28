@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ClayfinBackupPayload } from '@/types';
+import { CofrimBackupPayload } from '@/types';
 
 export const CURRENT_BACKUP_VERSION = 2;
 export const SUPPORTED_BACKUP_VERSIONS = [1, 2] as const;
@@ -121,12 +121,15 @@ const recurringRuleSchema = z.object({
   created_at: z.string().min(1),
 });
 
-export const clayfinBackupSchema = z.object({
-  app: z.literal('Clayfin', {
-    errorMap: () => ({
-      message: 'O arquivo não pertence ao aplicativo Clayfin.',
-    }),
-  }),
+export const cofrimBackupSchema = z.object({
+  // Aceita backups antigos gerados com o nome "Clayfin" e normaliza para "Cofrim".
+  app: z
+    .enum(['Cofrim', 'Clayfin'], {
+      errorMap: () => ({
+        message: 'O arquivo não pertence ao aplicativo Cofrim.',
+      }),
+    })
+    .transform(() => 'Cofrim' as const),
   version: z.number().int(),
   exported_at: z.string().min(1, 'Data de exportação obrigatória'),
   data: z.object({
@@ -141,12 +144,12 @@ export const clayfinBackupSchema = z.object({
 
 export interface BackupValidationResult {
   valid: boolean;
-  payload?: ClayfinBackupPayload;
+  payload?: CofrimBackupPayload;
   error?: string;
 }
 
 /**
- * Função pura que valida uma string ou objeto JSON do backup do Clayfin,
+ * Função pura que valida uma string ou objeto JSON do backup do Cofrim,
  * conferindo versão, estrutura, duplicidade de IDs e integridade referencial.
  */
 export function validateBackupPayload(rawInput: unknown): BackupValidationResult {
@@ -173,7 +176,7 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
     if (parsedJson.version > CURRENT_BACKUP_VERSION) {
       return {
         valid: false,
-        error: `A versão deste backup (v${parsedJson.version}) é mais recente do que a versão suportada por este aplicativo (v${CURRENT_BACKUP_VERSION}). Por favor, atualize o Clayfin.`,
+        error: `A versão deste backup (v${parsedJson.version}) é mais recente do que a versão suportada por este aplicativo (v${CURRENT_BACKUP_VERSION}). Por favor, atualize o Cofrim.`,
       };
     }
     if (!SUPPORTED_BACKUP_VERSIONS.includes(parsedJson.version as any)) {
@@ -184,7 +187,7 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
     }
   }
 
-  const result = clayfinBackupSchema.safeParse(parsedJson);
+  const result = cofrimBackupSchema.safeParse(parsedJson);
   if (!result.success) {
     const firstIssue = result.error.issues[0];
     const pathStr = firstIssue?.path.join('.') || 'arquivo';
@@ -350,6 +353,6 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
 
   return {
     valid: true,
-    payload: result.data as ClayfinBackupPayload,
+    payload: result.data as CofrimBackupPayload,
   };
 }

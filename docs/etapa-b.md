@@ -15,7 +15,7 @@ A Etapa A (fases 0–5, branch `ios-nativo`) foi feita só com o **Expo Go**, no
 **Situação atual:** o projeto **não tem** `eas.json`, nem `ios.bundleIdentifier` / `android.package` no `app.json`. Não são necessários no Expo Go.
 
 **O que fazer na Etapa B:**
-1. Definir os identificadores no `app.json` (ex.: `ios.bundleIdentifier: "com.<seu-nome>.clayfin"`, `android.package: "com.<seu-nome>.clayfin"`).
+1. Definir os identificadores no `app.json` (ex.: `ios.bundleIdentifier: "com.<seu-nome>.cofrim"`, `android.package: "com.<seu-nome>.cofrim"`).
 2. Instalar `expo-dev-client` (`npx expo install expo-dev-client`) para os builds de desenvolvimento.
 3. Rodar `bunx`/`npx eas-cli@latest build:configure` e ajustar os perfis. Proposta:
 
@@ -57,7 +57,7 @@ Comandos (PowerShell): `npx eas-cli@latest build --profile development --platfor
 
 ## 2. Widgets (`expo-widgets`)
 
-**Ideia para o Clayfin:** widget de tela inicial / bloqueio com o **saldo disponível** e o **uso do orçamento do mês** (barra de progresso), e um widget pequeno com atalho "Nova transação" (deep link `clayfin://transaction-form`).
+**Ideia para o Cofrim:** widget de tela inicial / bloqueio com o **saldo disponível** e o **uso do orçamento do mês** (barra de progresso), e um widget pequeno com atalho "Nova transação" (deep link `cofrim://transaction-form`).
 
 **Por que ficou para a Etapa B:**
 - `expo-widgets` gera um **target de extensão de widget** (WidgetKit/SwiftUI) via config plugin no `prebuild`. **Não roda no Expo Go**, exige development build.
@@ -70,7 +70,7 @@ Comandos (PowerShell): `npx eas-cli@latest build --profile development --platfor
 
 ## 3. Live Activity
 
-**Decisão: não implementar.** Live Activities servem para **eventos em andamento com começo e fim** (entrega, corrida, placar, timer). O Clayfin não tem esse tipo de evento: finanças pessoais são consultadas sob demanda, e um orçamento mensal "ativo" o mês inteiro na tela de bloqueio/Dynamic Island iria contra as diretrizes da Apple (e o sistema encerra Live Activities após algumas horas). O widget do item 2 cobre a necessidade de "ver o saldo de relance".
+**Decisão: não implementar.** Live Activities servem para **eventos em andamento com começo e fim** (entrega, corrida, placar, timer). O Cofrim não tem esse tipo de evento: finanças pessoais são consultadas sob demanda, e um orçamento mensal "ativo" o mês inteiro na tela de bloqueio/Dynamic Island iria contra as diretrizes da Apple (e o sistema encerra Live Activities após algumas horas). O widget do item 2 cobre a necessidade de "ver o saldo de relance".
 
 Se no futuro surgir um caso que faça sentido (ex.: contagem regressiva para o vencimento de uma conta no dia), seria feito com o mesmo `expo-widgets` (que também cria Live Activities) e exigiria development build e conta paga.
 
@@ -106,10 +106,10 @@ O `app.json` mantém `orientation: "portrait"`. No iOS 27 (janelas redimensioná
 - `expo-hinge` (`~58.0.2`) consta em `bundledNativeModules.json` do SDK 58, e o `@expo/ui/swift-ui` (`~58.0.23`) já instalado expõe `ArrangementView` e o modifier `onHingeChange` para iOS 27.1+.
 - Ambos só funcionam em builds compilados com o SDK do iOS 27.1+ (Xcode 27.1+) e em aparelhos com dobradiça física (`DeviceHingeContext`). Em iPhones comuns ou iOS anteriores, `hinge` retorna `null` e `ArrangementView` renderiza os filhos sem container.
 
-### Avaliação de necessidade real no Clayfin
+### Avaliação de necessidade real no Cofrim
 1. **Diretriz da Apple e do `@expo/ui` (`hingeObservation.d.ts`):** *"Use hinge state for interactions and effects, not for layout."* O layout para o iPhone Duo aberto e para janelas redimensionáveis deve reagir ao tamanho da janela (`useWindowDimensions` → `useWindowClass()`), não ao ângulo da dobradiça.
 2. **Impacto do `ArrangementView` em listas React Native:** é uma view SwiftUI que exige envolver as subárvores em `<Host>` + `<RNHostView>`. Colocar `ScrollView`/`SectionList` dentro de `Host` quebra a detecção do scroll principal pelo `NativeTabs` (`minimizeBehavior="onScrollDown"`, `disableTransparentOnScrollEdge`, `useScrollToTop`).
-3. **Decisão:** o Clayfin não tem caso de uso de "modo tenda/tabletop" (visor de câmera, vídeo dividido na dobra), então não há necessidade real de `expo-hinge` nem de `ArrangementView`. Toda a adaptação ao Duo e às janelas do iOS 27 está em `useWindowClass()` e foi testada no iPhone.
+3. **Decisão:** o Cofrim não tem caso de uso de "modo tenda/tabletop" (visor de câmera, vídeo dividido na dobra), então não há necessidade real de `expo-hinge` nem de `ArrangementView`. Toda a adaptação ao Duo e às janelas do iOS 27 está em `useWindowClass()` e foi testada no iPhone.
 
 ---
 

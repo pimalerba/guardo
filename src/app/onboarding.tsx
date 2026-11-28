@@ -14,7 +14,7 @@ import { ClayButton, ClayCard } from '@/components/ui';
 
 const SLIDES = [
   {
-    title: 'Bem-vindo ao Clayfin',
+    title: 'Bem-vindo ao Cofrim',
     subtitle:
       'Seu controle de finanças pessoais minimalista, macio e simples de usar todos os dias.',
     icon: Sparkles,
@@ -81,7 +81,7 @@ export default function OnboardingScreen() {
                 { color: theme.colors.primary, marginLeft: 8 },
               ]}
             >
-              Clayfin
+              Cofrim
             </Text>
           </View>
           {!isLast ? (
@@ -102,7 +102,7 @@ export default function OnboardingScreen() {
                   source={require('../../assets/images/logo.png')}
                   style={styles.logoImage}
                   resizeMode="contain"
-                  accessibilityLabel="Logo do Clayfin"
+                  accessibilityLabel="Logo do Cofrim"
                   accessible
                 />
               </View>
@@ -175,7 +175,7 @@ export default function OnboardingScreen() {
 
         <View style={styles.footer}>
           <ClayButton
-            title={isLast ? 'Começar a Usar o Clayfin' : 'Próximo'}
+            title={isLast ? 'Começar a Usar o Cofrim' : 'Próximo'}
             onPress={handleNext}
             loading={completeMutation.isPending}
             size="lg"

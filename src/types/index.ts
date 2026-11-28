@@ -119,8 +119,8 @@ export interface MonthlyCashflowPoint {
   expense_cents: number;
 }
 
-export interface ClayfinBackupPayload {
-  app: 'Clayfin';
+export interface CofrimBackupPayload {
+  app: 'Cofrim';
   version: number;
   exported_at: string;
   data: {

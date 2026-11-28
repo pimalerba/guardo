@@ -31,15 +31,15 @@ export function useExportData() {
           return null;
         }
 
-        let filename = 'clayfin-transacoes-todas.csv';
+        let filename = 'cofrim-transacoes-todas.csv';
         if (filters.periodType === 'current_month') {
-          filename = `clayfin-transacoes-${getCurrentMonthISO()}.csv`;
+          filename = `cofrim-transacoes-${getCurrentMonthISO()}.csv`;
         } else if (filters.periodType === 'specific_month' && filters.specificMonth) {
-          filename = `clayfin-transacoes-${filters.specificMonth}.csv`;
+          filename = `cofrim-transacoes-${filters.specificMonth}.csv`;
         } else if (filters.periodType === 'custom_range') {
           const s = filters.startDate ?? 'inicio';
           const e = filters.endDate ?? 'fim';
-          filename = `clayfin-transacoes-${s}-a-${e}.csv`;
+          filename = `cofrim-transacoes-${s}-a-${e}.csv`;
         }
 
         const csvString = buildTransactionsCsv(rows);
@@ -64,7 +64,7 @@ export function useExportData() {
         if (canShare) {
           await Sharing.shareAsync(tempFile.uri, {
             mimeType: 'text/csv',
-            dialogTitle: 'Exportar Transações - Clayfin',
+            dialogTitle: 'Exportar Transações - Cofrim',
             UTI: 'public.comma-separated-values-text',
           });
         } else {
@@ -89,7 +89,7 @@ export function useExportData() {
     setIsExporting(true);
     try {
       const data = await ExportRepository.getMonthlyReportData(month);
-      const filename = `clayfin-relatorio-${month}.csv`;
+      const filename = `cofrim-relatorio-${month}.csv`;
       const csvString = buildMonthlyReportCsv(data.summary);
 
       if (Platform.OS === 'web') {
@@ -112,7 +112,7 @@ export function useExportData() {
       if (canShare) {
         await Sharing.shareAsync(tempFile.uri, {
           mimeType: 'text/csv',
-          dialogTitle: 'Exportar Relatório - Clayfin',
+          dialogTitle: 'Exportar Relatório - Cofrim',
           UTI: 'public.comma-separated-values-text',
         });
       } else {
@@ -152,7 +152,7 @@ export function useExportData() {
       if (canShare) {
         await Sharing.shareAsync(uri, {
           mimeType: 'application/pdf',
-          dialogTitle: 'Exportar Relatório em PDF - Clayfin',
+          dialogTitle: 'Exportar Relatório em PDF - Cofrim',
           UTI: '.pdf',
         });
       } else {

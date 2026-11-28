@@ -147,7 +147,7 @@ export function buildMonthlyReportCsv(data: MonthlyReportExportData): string {
   const lines: string[] = [];
 
   // 1. Título e Resumo Geral
-  lines.push(sanitizeCsvCell(`RELATÓRIO MENSAL CLAYFIN - ${data.monthLabel}`));
+  lines.push(sanitizeCsvCell(`RELATÓRIO MENSAL COFRIM - ${data.monthLabel}`));
   lines.push('');
   lines.push(
     [

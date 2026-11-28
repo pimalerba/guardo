@@ -1,6 +1,6 @@
-# Checklist de Lançamento para as Lojas — Clayfin
+# Checklist de Lançamento para as Lojas — Cofrim
 
-Este checklist reúne todos os passos e pendências para levar o **Clayfin** do ambiente de desenvolvimento Expo Go para publicação oficial na **Apple App Store** e **Google Play Store**.
+Este checklist reúne todos os passos e pendências para levar o **Cofrim** do ambiente de desenvolvimento Expo Go para publicação oficial na **Apple App Store** e **Google Play Store**.
 
 ---
 
@@ -11,8 +11,8 @@ Este checklist reúne todos os passos e pendências para levar o **Clayfin** do 
    - **Apple Developer Program:** Assinatura individual ou empresarial (US\$ 99/ano) em [developer.apple.com](https://developer.apple.com).
    - **Google Play Console:** Taxa única de registro (US\$ 25) em [play.google.com/console](https://play.google.com/console).
 2. **Definição dos Identificadores Únicos:**
-   - Escolha do `ios.bundleIdentifier` (ex.: `com.seudominio.clayfin`).
-   - Escolha do `android.package` (ex.: `com.seudominio.clayfin`).
+   - Escolha do `ios.bundleIdentifier` (ex.: `com.seudominio.cofrim`).
+   - Escolha do `android.package` (ex.: `com.seudominio.cofrim`).
    - *(Dica: use o mesmo domínio reverso nas duas plataformas para manter consistência).*
 3. **Hospedagem da Política de Privacidade:**
    - Publicar o conteúdo de `docs/loja/politica-privacidade.md` em uma URL pública acessível (ex.: GitHub Pages do repositório, Notion público ou site pessoal). As duas lojas exigem uma URL válida no momento da submissão.
@@ -29,11 +29,11 @@ Este checklist reúne todos os passos e pendências para levar o **Clayfin** do 
    {
      "expo": {
        "ios": {
-         "bundleIdentifier": "com.seu-nome.clayfin",
+         "bundleIdentifier": "com.seu-nome.cofrim",
          "supportsTablet": false
        },
        "android": {
-         "package": "com.seu-nome.clayfin"
+         "package": "com.seu-nome.cofrim"
        }
      }
    }

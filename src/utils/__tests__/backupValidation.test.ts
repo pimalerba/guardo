@@ -5,9 +5,9 @@ import {
   validateBackupPayload,
 } from '@/utils/backup';
 
-describe('Validação estrita de backups do Clayfin (v1 e v2)', () => {
+describe('Validação estrita de backups do Cofrim (v1 e v2)', () => {
   const baseValidBackupV1 = {
-    app: 'Clayfin',
+    app: 'Cofrim',
     version: 1,
     exported_at: '2026-10-26T12:00:00.000Z',
     data: {
@@ -73,7 +73,7 @@ describe('Validação estrita de backups do Clayfin (v1 e v2)', () => {
   };
 
   const baseValidBackupV2 = {
-    app: 'Clayfin',
+    app: 'Cofrim',
     version: 2,
     exported_at: '2026-10-26T12:00:00.000Z',
     data: {
@@ -139,13 +139,25 @@ describe('Validação estrita de backups do Clayfin (v1 e v2)', () => {
     expect(res.payload?.data.recurring_rules).toHaveLength(1);
   });
 
+  it('aceita backups antigos com app "Clayfin" e normaliza para "Cofrim"', () => {
+    const res = validateBackupPayload({ ...baseValidBackupV2, app: 'Clayfin' });
+    expect(res.valid).toBe(true);
+    expect(res.payload?.app).toBe('Cofrim');
+  });
+
+  it('rejeita backups de outro aplicativo', () => {
+    const res = validateBackupPayload({ ...baseValidBackupV2, app: 'Outro' });
+    expect(res.valid).toBe(false);
+    expect(res.error).toContain('não pertence ao aplicativo Cofrim');
+  });
+
   describe('Validação de versão', () => {
     it('rejeita backups com versão acima de 2 e orienta a atualizar o app', () => {
       const futureBackup = { ...baseValidBackupV2, version: 3 };
       const res = validateBackupPayload(futureBackup);
       expect(res.valid).toBe(false);
       expect(res.error).toContain('mais recente do que a versão suportada');
-      expect(res.error).toContain('atualize o Clayfin');
+      expect(res.error).toContain('atualize o Cofrim');
     });
 
     it('rejeita backups com versão 0 ou número inválido', () => {
