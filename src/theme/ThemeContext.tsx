@@ -9,7 +9,7 @@ import React, {
 import { useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
 import { Storage } from 'expo-sqlite/kv-store';
-import { AppTheme, darkTheme, lightTheme } from './index';
+import { AppTheme, darkTheme, lightTheme } from './themes';
 import { getDatabase } from '@/db';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
