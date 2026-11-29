@@ -18,6 +18,7 @@ export function invalidateCardDerived(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.cards.upcoming });
   queryClient.invalidateQueries({ queryKey: ['cards', 'purchaseLock'] });
   queryClient.invalidateQueries({ queryKey: ['cards', 'openCents'] });
+  queryClient.invalidateQueries({ queryKey: ['cards', 'installmentGroup'] });
 }
 
 export function useCardOverviews() {

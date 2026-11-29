@@ -228,6 +228,41 @@ export function checkCardLimit(
   };
 }
 
+export interface InstallmentPurchaseLike extends PurchaseLike {
+  installment_group_id?: string | null;
+}
+
+/**
+ * Valor comprometido em parcelas futuras: parcelas com data depois de hoje que
+ * estão em faturas ainda não pagas por completo.
+ */
+export function computeCommittedInstallments(
+  card: Pick<InvoiceCardRules, 'closing_day'>,
+  purchases: InstallmentPurchaseLike[],
+  payments: PaymentLike[],
+  today: string
+): number {
+  const totals = computeAllInvoiceTotals(card, purchases, payments);
+  let committed = 0;
+  for (const p of purchases) {
+    if (!p.installment_group_id || p.date <= today) continue;
+    const t = totals.get(getInvoiceMonth(card, p.date));
+    if (t && t.toPayCents > 0) committed += p.amount_cents;
+  }
+  return committed;
+}
+
+/** Meses de fatura (AAAA-MM) totalmente pagos: têm compras e nada a pagar. */
+export function listFullyPaidInvoiceMonths(
+  totals: Map<string, InvoiceTotals>
+): Set<string> {
+  const paid = new Set<string>();
+  for (const [month, t] of totals.entries()) {
+    if (t.totalCents > 0 && t.toPayCents === 0) paid.add(month);
+  }
+  return paid;
+}
+
 /** Texto curto do estado da fatura. */
 export function getInvoiceStatusLabel(status: InvoiceStatus): string {
   switch (status) {

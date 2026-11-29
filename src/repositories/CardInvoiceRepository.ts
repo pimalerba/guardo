@@ -11,6 +11,8 @@ import {
 import {
   computeAllInvoiceTotals,
   computeAvailableLimit,
+  computeCommittedInstallments,
+  listFullyPaidInvoiceMonths,
   computeInvoiceTotals,
   computeLimitUsagePercent,
   computeOpenCents,
@@ -67,9 +69,16 @@ async function loadCard(db: Db, cardId: string): Promise<CreditCard> {
 async function loadPurchaseSlices(
   db: Db,
   cardId: string
-): Promise<{ id: string; date: string; amount_cents: number }[]> {
+): Promise<
+  {
+    id: string;
+    date: string;
+    amount_cents: number;
+    installment_group_id: string | null;
+  }[]
+> {
   return db.getAllAsync(
-    `SELECT id, date, amount_cents
+    `SELECT id, date, amount_cents, installment_group_id
      FROM transactions
      WHERE card_id = ? AND type = 'expense';`,
     [cardId]
@@ -100,6 +109,21 @@ export async function isInvoiceFullyPaid(
   const payments = await loadPayments(db, cardId);
   const totals = computeInvoiceTotals(card, purchases, payments, invoiceMonth);
   return totals.totalCents > 0 && totals.toPayCents === 0;
+}
+
+/** Meses de fatura totalmente pagos do cartão (compras e parcelas nelas ficam travadas). */
+export async function getFullyPaidInvoiceMonths(
+  db: Db,
+  cardId: string
+): Promise<Set<string>> {
+  const card = await db.getFirstAsync<CreditCard>(
+    `SELECT * FROM credit_cards WHERE id = ?;`,
+    [cardId]
+  );
+  if (!card) return new Set();
+  const purchases = await loadPurchaseSlices(db, cardId);
+  const payments = await loadPayments(db, cardId);
+  return listFullyPaidInvoiceMonths(computeAllInvoiceTotals(card, purchases, payments));
 }
 
 function isValidYmd(value: string): boolean {
@@ -178,6 +202,12 @@ export const CardInvoiceRepository: ICardInvoiceRepository = {
         open_cents: openCents,
         available_cents: computeAvailableLimit(card.limit_cents, openCents),
         usage_percent: computeLimitUsagePercent(card.limit_cents, openCents),
+        committed_installments_cents: computeCommittedInstallments(
+          card,
+          purchases,
+          payments,
+          today
+        ),
         focus_month: focusMonth,
         focus_total_cents: focus.totalCents,
         focus_to_pay_cents: focus.toPayCents,

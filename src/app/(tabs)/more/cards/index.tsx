@@ -175,6 +175,18 @@ export default function CardsScreen() {
                       overview.focus_due_date
                     )} • ${getInvoiceStatusLabel(overview.focus_status)}`}
               </Text>
+              {overview.committed_installments_cents > 0 ? (
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    styles.overviewLine,
+                    { color: theme.colors.textMuted },
+                  ]}
+                >
+                  Comprometido em parcelas futuras:{' '}
+                  {formatCentsToBRL(overview.committed_installments_cents)}
+                </Text>
+              ) : null}
             </View>
           ) : null}
         </Pressable>

@@ -356,7 +356,11 @@ export default function CardInvoiceScreen() {
                   transaction={purchase}
                   onPress={() => openPurchase(purchase.id)}
                   onEdit={() => openPurchase(purchase.id)}
-                  onDelete={() => handleDeletePurchase(purchase.id)}
+                  onDelete={() =>
+                    purchase.installment_group_id
+                      ? openPurchase(purchase.id)
+                      : handleDeletePurchase(purchase.id)
+                  }
                 />
               ))
             )}

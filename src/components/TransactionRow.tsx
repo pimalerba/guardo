@@ -15,6 +15,7 @@ import { useAppTheme } from '@/theme';
 import { TransactionWithCategory } from '@/types';
 import { formatCentsToBRL } from '@/utils/currency';
 import { hapticSwipeAction } from '@/utils/haptics';
+import { formatInstallmentMark } from '@/utils/installments';
 import { DynamicIcon } from '@/utils/icons';
 import { ClayCard } from '@/components/ui';
 
@@ -37,6 +38,10 @@ export function TransactionRow({
     ? theme.colors.income
     : theme.colors.expense;
   const sign = isIncome ? '+' : '-';
+  const installmentMark = formatInstallmentMark(
+    transaction.installment_no,
+    transaction.installment_total
+  );
 
   const handleEditAction = (swipeableMethods: SwipeableMethods) => {
     swipeableMethods.close();
@@ -50,6 +55,12 @@ export function TransactionRow({
   const handleDeleteAction = (swipeableMethods: SwipeableMethods) => {
     swipeableMethods.close();
     if (!onDelete) return;
+    // Parcela: quem recebe `onDelete` abre a escolha entre só esta, esta e as
+    // seguintes ou todas (com a própria confirmação), então não confirmamos aqui.
+    if (transaction.installment_group_id) {
+      onDelete();
+      return;
+    }
     Alert.alert(
       'Excluir transação',
       'Deseja realmente excluir esta transação?',
@@ -75,6 +86,10 @@ export function TransactionRow({
       }, ${
         transaction.recurring_rule_id ? 'Transação recorrente, ' : ''
       }${transaction.card_name ? `no cartão ${transaction.card_name}, ` : ''}${
+        installmentMark
+          ? `parcela ${transaction.installment_no} de ${transaction.installment_total}, `
+          : ''
+      }${
         isIncome ? 'Receita' : 'Despesa'
       } de ${formatCentsToBRL(transaction.amount_cents)}`}
     >
@@ -143,6 +158,7 @@ export function TransactionRow({
                   ]}
                 >
                   {transaction.card_name}
+                  {installmentMark ? ` • ${installmentMark}` : ''}
                 </Text>
               </View>
             ) : null}
