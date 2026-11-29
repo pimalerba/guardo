@@ -35,6 +35,13 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 ### Orçamento e relatórios
 - Contam pela **data da compra**. Cada parcela conta no mês dela.
 
+### Totais do mês (decidido na etapa 3)
+- O card Despesas da Home e dos Relatórios **inclui** as compras no cartão, pela data da compra,
+  com um texto explicando que esse valor só sai da conta quando a fatura for paga.
+- O saldo em conta e o saldo líquido do mês **não** descontam as compras no cartão.
+- Na lista de Transações, o total do dia e o resumo lateral mostram o movimento da conta, e a
+  compra no cartão aparece marcada com o nome do cartão.
+
 ### Edição e exclusão
 - Parcelas de fatura já paga ficam bloqueadas.
 - Nas demais, três modos: só esta, esta e as futuras, todas.
@@ -58,12 +65,21 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 |---|-------|--------|--------|
 | 1 | Esquema, migração 003 e tipos | `cartao-1-esquema` | Concluída |
 | 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Concluída |
-| 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Em andamento |
+| 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Pendente |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Pendente |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-relatorios` | Pendente |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
 | 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |
+
+## Pendências para depois
+- **Idioma do seletor de data no iOS:** o modificador `environment('locale', 'pt-BR')` em
+  `NativeDateField.ios.tsx` provavelmente não tem efeito, porque o Swift só reconhece
+  identificadores como `pt_BR` (com sublinhado). Trocar e conferir no aparelho.
+- **Botão aninhado na lista de cartões:** em `more/cards/index.tsx`, o botão Desarquivar fica
+  dentro do card que também é tocável. Só aparece como aviso na versão web; limpar a estrutura.
+- **Exportação CSV e PDF:** continuam contando as compras no cartão como despesa e descontando
+  do saldo do PDF mensal. Ajustar na etapa 6.
 
 ## Compatibilidade
 - Migração só com `ADD COLUMN` nulos e tabelas novas: dados existentes são preservados.
