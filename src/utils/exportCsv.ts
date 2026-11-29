@@ -7,7 +7,7 @@
  */
 
 import { formatInvoiceMonthLabel } from './invoice';
-import { formatInstallmentMark } from './installments';
+import { formatInstallmentCsvMark } from './installments';
 
 export interface TransactionExportRow {
   date: string; // yyyy-MM-dd
@@ -198,7 +198,7 @@ export function buildTransactionsCsv(
     const cardName = row.card_name ?? '';
     const installmentMark = isPayment
       ? ''
-      : formatInstallmentMark(row.installment_no, row.installment_total) ?? '';
+      : formatInstallmentCsvMark(row.installment_no, row.installment_total) ?? '';
 
     return [
       sanitizeCsvCell(dateFormatted),

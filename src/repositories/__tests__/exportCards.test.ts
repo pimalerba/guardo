@@ -137,7 +137,7 @@ describe('Exportação com cartão, parcelas e pagamentos de fatura', () => {
 
       // Ordem da lista do app: data decrescente (parcela 20/10, pagamento 15/10, cartão 10/10, ...)
       expect(lines.slice(1)).toEqual([
-        '"20/10/2026";"Despesa";"Alimentação";"Geladeira";"200,00";"PiBank";"1/3"',
+        '"20/10/2026";"Despesa";"Alimentação";"Geladeira";"200,00";"PiBank";"1 de 3"',
         '"15/10/2026";"Pagamento de fatura";"";"Fatura de out/2026";"150,00";"PiBank";""',
         '"10/10/2026";"Despesa";"Alimentação";"Notebook à vista";"300,00";"PiBank";""',
         '"05/10/2026";"Despesa";"Alimentação";"Mercado, ""grande""; semana";"200,00";"";""',
@@ -168,7 +168,9 @@ describe('Exportação com cartão, parcelas e pagamentos de fatura', () => {
       await seedAllKinds({ withPayment: true });
       const csv = buildTransactionsCsv(await rowsFor(), { includeSign: true });
       expect(csv).toContain('"Fatura de out/2026";"-150,00";"PiBank"');
-      expect(csv).toContain('"Geladeira";"-200,00";"PiBank";"1/3"');
+      expect(csv).toContain('"Geladeira";"-200,00";"PiBank";"1 de 3"');
+      // O Excel em português converteria "1/3" em data: a planilha nunca usa a barra
+      expect(csv).not.toMatch(/;"\d+\/\d+"/);
       expect(csv).toContain('"Salário de outubro";"5000,00"');
     });
 
