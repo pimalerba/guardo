@@ -21,6 +21,31 @@ export interface Transaction {
   created_at: string;
   recurring_rule_id?: string | null;
   occurrence_date?: string | null;
+  /** Cartão de crédito da compra; nulo para lançamentos na conta. */
+  card_id?: string | null;
+  /** Identificador comum a todas as parcelas de uma mesma compra. */
+  installment_group_id?: string | null;
+  installment_no?: number | null;
+  installment_total?: number | null;
+}
+
+export interface CreditCard {
+  id: string;
+  name: string;
+  limit_cents: number;
+  closing_day: number; // 1-31
+  due_day: number; // 1-31
+  archived: number; // 0 ou 1
+  created_at: string;
+}
+
+export interface CardPayment {
+  id: string;
+  card_id: string;
+  invoice_month: string; // yyyy-MM (mês de referência da fatura)
+  amount_cents: number;
+  paid_date: string; // yyyy-MM-dd
+  created_at: string;
 }
 
 export interface TransactionWithCategory extends Transaction {

@@ -21,6 +21,10 @@ export interface CreateTransactionInput {
   amount_cents: number;
   description?: string | null;
   date: string; // yyyy-MM-dd
+  card_id?: string | null;
+  installment_group_id?: string | null;
+  installment_no?: number | null;
+  installment_total?: number | null;
 }
 
 export interface UpdateTransactionInput extends CreateTransactionInput {
@@ -107,8 +111,10 @@ export const TransactionRepository: ITransactionRepository = {
     const cents = Math.trunc(input.amount_cents);
 
     await db.runAsync(
-      `INSERT INTO transactions (id, category_id, type, amount_cents, description, date, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?);`,
+      `INSERT INTO transactions (
+        id, category_id, type, amount_cents, description, date, created_at,
+        card_id, installment_group_id, installment_no, installment_total
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         id,
         input.category_id,
@@ -117,6 +123,10 @@ export const TransactionRepository: ITransactionRepository = {
         cleanDescription,
         input.date,
         now,
+        input.card_id ?? null,
+        input.installment_group_id ?? null,
+        input.installment_no ?? null,
+        input.installment_total ?? null,
       ]
     );
 
@@ -128,6 +138,10 @@ export const TransactionRepository: ITransactionRepository = {
       description: cleanDescription,
       date: input.date,
       created_at: now,
+      card_id: input.card_id ?? null,
+      installment_group_id: input.installment_group_id ?? null,
+      installment_no: input.installment_no ?? null,
+      installment_total: input.installment_total ?? null,
     };
   },
 
