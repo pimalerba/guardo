@@ -78,6 +78,16 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   aberta em fatura paga não pode ser excluída.
 - O número de parcelas não muda na edição: exclua o grupo e lance de novo.
 
+### Pagamentos de fatura na lista de Transações
+- Cada pagamento aparece como uma linha própria, na data do pagamento: título "Pagamento de
+  fatura", subtítulo com o cartão e o mês da fatura, valor com sinal de menos em cor neutra e
+  ícone de cartão (para não parecer gasto). Tocar abre a fatura; desfazer fica só na tela da fatura.
+- Só aparece no filtro Todos e sem categoria escolhida. Em Despesas, em Receitas ou com categoria,
+  não aparece. A busca encontra pelo nome do cartão e pelas palavras pagamento e fatura.
+- O total do dia mede o movimento da conta: receitas, menos despesas da conta, menos pagamentos
+  de fatura. Compras no cartão não entram. O pagamento segue fora de orçamento, relatórios,
+  gráfico de 6 meses, card de Despesas e Últimas Transações da Home.
+
 ### Edição e exclusão
 - Parcelas de fatura já paga ficam bloqueadas.
 - Nas demais, três modos: só esta, esta e as futuras, todas.
@@ -133,8 +143,10 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   até ser paga (`CardInvoiceRepository.listUpcoming` e a Home).
 - **Texto da fatura cortado em Próximas Contas:** na Home, a linha da fatura mostra "venc…" por
   falta de espaço. Deixar quebrar em duas linhas ou encurtar (`index.tsx`, seção de próximas contas).
-- **Gráfico de 6 meses sem pagamentos de fatura:** o gráfico de Receitas vs. Despesas mostra as
-  despesas pela data da compra e não mostra os pagamentos de fatura. Decidir como exibir (etapa 6).
+- **Exportação CSV e PDF sem os pagamentos de fatura (etapa 6):** os pagamentos aparecem na lista
+  de Transações, mas não saem na exportação. Incluir como linha própria, sem contar como despesa.
+- **Gráfico de 6 meses sem pagamentos de fatura (etapa 6):** o gráfico de Receitas vs. Despesas
+  mostra as despesas pela data da compra e não mostra os pagamentos de fatura. Decidir como exibir.
 - **Limpar dados e importação de backup (revisar na etapa 7):** na etapa 4, `clearAllData` passou a
   apagar também `card_payments` e `credit_cards`, e a importação passou a apagar `card_payments`,
   para que pagamentos não continuem descontando do saldo. A etapa 7 deve revisar isso junto com o
