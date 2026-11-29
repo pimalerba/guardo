@@ -25,6 +25,8 @@ export const transactionFormSchema = z.object({
     .string()
     .max(80, 'A descrição pode ter no máximo 80 caracteres.')
     .optional(),
+  /** Cartão da compra; vazio (null) significa que a despesa sai direto da conta. */
+  card_id: z.string().nullable().optional(),
 });
 
 export type TransactionFormData = z.infer<typeof transactionFormSchema>;

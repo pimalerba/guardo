@@ -27,8 +27,11 @@ export const ReportRepository: IReportRepository = {
       type: 'income' | 'expense';
       total_cents: number;
     }>(
+      // Compras no cartão (card_id preenchido) não saem da conta na hora:
+      // só entram no saldo quando a fatura for paga (etapa 4).
       `SELECT type, COALESCE(SUM(amount_cents), 0) AS total_cents
        FROM transactions
+       WHERE card_id IS NULL
        GROUP BY type;`
     );
 
@@ -70,6 +73,17 @@ export const ReportRepository: IReportRepository = {
       if (row.type === 'income') totalIncome = row.total_cents;
       if (row.type === 'expense') totalExpense = row.total_cents;
     }
+
+    // Compras no cartão contam como gasto do mês (pela data da compra), mas ainda
+    // não saíram da conta: ficam fora do saldo líquido do mês.
+    const cardExpenseRow = await db.getFirstAsync<{ card_cents: number }>(
+      `SELECT COALESCE(SUM(amount_cents), 0) AS card_cents
+       FROM transactions
+       WHERE type = 'expense' AND card_id IS NOT NULL
+         AND date >= ? AND date <= ?;`,
+      [startDate, endDate]
+    );
+    const cardExpenseCents = cardExpenseRow?.card_cents ?? 0;
 
     const monthGoalRow = await db.getFirstAsync<{ net_cents: number }>(
       `SELECT COALESCE(SUM(amount_cents), 0) AS net_cents
@@ -113,8 +127,10 @@ export const ReportRepository: IReportRepository = {
       month,
       total_income_cents: totalIncome,
       total_expense_cents: totalExpense,
+      card_expense_cents: cardExpenseCents,
       net_goal_contributions_cents: netGoalMonthCents,
-      balance_cents: totalIncome - totalExpense - netGoalMonthCents,
+      balance_cents:
+        totalIncome - (totalExpense - cardExpenseCents) - netGoalMonthCents,
       available_account_cents: availableAccountCents,
       total_saved_in_goals_cents: totalSavedInGoalsCents,
       top_expense_category:

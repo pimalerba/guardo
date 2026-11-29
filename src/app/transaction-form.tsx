@@ -15,14 +15,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  CreditCard as CreditCardIcon,
   FileText,
   Repeat,
   Trash2,
+  Wallet,
   X,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
 import {
   useBudgets,
+  useCards,
   useCategories,
   useCreateRecurringWithFirstOccurrence,
   useCreateTransaction,
@@ -48,6 +51,7 @@ import {
   transactionFormSchema,
 } from '@/features/schemas';
 import { getTodayISO } from '@/utils/date';
+import { formatInvoiceMonthLabel, getInvoiceMonth } from '@/utils/invoice';
 import { getWeekdayYMD, parseYMD } from '@/utils/recurring';
 import {
   hapticBudgetExceeded,
@@ -67,6 +71,7 @@ export default function TransactionFormScreen() {
     existingTx?.recurring_rule_id ?? undefined
   );
   const { data: allCategories = [] } = useCategories();
+  const { data: cardsList } = useCards();
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
@@ -94,12 +99,40 @@ export default function TransactionFormScreen() {
       category_id: '',
       date: getTodayISO(),
       description: '',
+      card_id: null,
     },
   });
 
   const selectedType = watch('type');
   const selectedCategoryId = watch('category_id');
   const selectedDate = watch('date');
+  const selectedCardId = watch('card_id') ?? null;
+
+  // Só cartões ativos; se a compra já está num cartão arquivado, ele continua
+  // aparecendo para não perder o vínculo ao editar.
+  const cardOptions = useMemo(() => {
+    const active = cardsList?.active ?? [];
+    const current = existingTx?.card_id
+      ? cardsList?.archived.find((c) => c.id === existingTx.card_id)
+      : undefined;
+    return current ? [...active, current] : active;
+  }, [cardsList, existingTx?.card_id]);
+
+  const isRecurringTx = Boolean(existingTx?.recurring_rule_id);
+  const showCardPicker =
+    selectedType === 'expense' && cardOptions.length > 0 && !isRecurringTx;
+  const selectedCard = cardOptions.find((c) => c.id === selectedCardId) ?? null;
+
+  const invoiceLabel = useMemo(() => {
+    if (!selectedCard) return null;
+    try {
+      return formatInvoiceMonthLabel(
+        getInvoiceMonth(selectedCard, selectedDate || getTodayISO())
+      );
+    } catch {
+      return null;
+    }
+  }, [selectedCard, selectedDate]);
   const txMonth = (selectedDate || getTodayISO()).slice(0, 7);
   const { data: monthBudgets = [] } = useBudgets(txMonth);
 
@@ -124,9 +157,23 @@ export default function TransactionFormScreen() {
         category_id: existingTx.category_id,
         date: existingTx.date,
         description: existingTx.description ?? '',
+        card_id: existingTx.card_id ?? null,
       });
     }
   }, [existingTx, reset]);
+
+  // Receita é sempre na conta; compra no cartão não pode se repetir.
+  useEffect(() => {
+    if (selectedType === 'income' && selectedCardId) {
+      setValue('card_id', null);
+    }
+  }, [selectedType, selectedCardId, setValue]);
+
+  useEffect(() => {
+    if (selectedCardId && repeatFrequency !== 'never') {
+      setRepeatFrequency('never');
+    }
+  }, [selectedCardId, repeatFrequency]);
 
   useEffect(() => {
     if (!selectedCategoryId && filteredCategories.length > 0) {
@@ -186,7 +233,7 @@ export default function TransactionFormScreen() {
         });
       }
     } else {
-      if (repeatFrequency === 'never') {
+      if (repeatFrequency === 'never' || values.card_id) {
         await createMutation.mutateAsync(values);
       } else {
         const parsedDate = parseYMD(values.date);
@@ -474,7 +521,97 @@ export default function TransactionFormScreen() {
             )}
           />
 
-          {!isEditing ? (
+          {showCardPicker ? (
+            <>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  styles.sectionLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Pagar com
+              </Text>
+              <View style={styles.payWithGrid}>
+                <ClayChip
+                  label="Conta"
+                  selected={selectedCardId === null}
+                  accentColor={theme.colors.primary}
+                  icon={
+                    <Wallet
+                      size={16}
+                      color={
+                        selectedCardId === null
+                          ? '#FFFFFF'
+                          : theme.colors.primary
+                      }
+                    />
+                  }
+                  onPress={() => setValue('card_id', null)}
+                  style={styles.payWithChip}
+                />
+                {cardOptions.map((card) => {
+                  const isSelected = selectedCardId === card.id;
+                  return (
+                    <ClayChip
+                      key={card.id}
+                      label={card.archived === 1 ? `${card.name} (arquivado)` : card.name}
+                      selected={isSelected}
+                      accentColor={theme.colors.primary}
+                      icon={
+                        <CreditCardIcon
+                          size={16}
+                          color={isSelected ? '#FFFFFF' : theme.colors.primary}
+                        />
+                      }
+                      onPress={() => setValue('card_id', card.id)}
+                      style={styles.payWithChip}
+                    />
+                  );
+                })}
+              </View>
+              {selectedCard && invoiceLabel ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    theme.typography.caption,
+                    styles.cardHint,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  Entra na fatura de {invoiceLabel}. O valor só sai da conta
+                  quando a fatura for paga.
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+
+          {isRecurringTx && selectedType === 'expense' && cardOptions.length > 0 ? (
+            <Text
+              style={[
+                theme.typography.caption,
+                styles.cardHint,
+                { color: theme.colors.textSecondary },
+              ]}
+            >
+              Transações recorrentes ficam sempre na conta.
+            </Text>
+          ) : null}
+
+          {!isEditing && selectedCardId ? (
+            <Text
+              style={[
+                theme.typography.caption,
+                styles.cardHint,
+                { color: theme.colors.textSecondary, marginTop: 12 },
+              ]}
+            >
+              Compras no cartão não podem se repetir. Para uma despesa
+              recorrente, escolha Conta.
+            </Text>
+          ) : null}
+
+          {!isEditing && !selectedCardId ? (
             <>
               <Text
                 style={[
@@ -623,6 +760,22 @@ const styles = StyleSheet.create({
   repeatChip: {
     flexGrow: 1,
     flexBasis: '45%',
+  },
+  // Grade com quebra de linha: o nome do cartão nunca fica espremido.
+  payWithGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  payWithChip: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 140,
+  },
+  cardHint: {
+    marginLeft: 4,
+    marginBottom: 6,
   },
   actionsBlock: {
     marginTop: 4,

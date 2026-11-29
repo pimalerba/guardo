@@ -49,6 +49,8 @@ export interface CardPayment {
 }
 
 export interface TransactionWithCategory extends Transaction {
+  /** Nome do cartão quando a compra foi feita no cartão; nulo para lançamentos na conta. */
+  card_name?: string | null;
   category_name: string;
   category_icon: string;
   category_color: string;
@@ -114,8 +116,12 @@ export interface GoalContribution {
 export interface MonthlySummaryReport {
   month: string;
   total_income_cents: number;
+  /** Todas as despesas do mês pela data da compra, inclusive as feitas no cartão. */
   total_expense_cents: number;
+  /** Parte das despesas do mês que foi no cartão (ainda não saiu da conta). */
+  card_expense_cents: number;
   net_goal_contributions_cents: number;
+  /** Receitas - despesas da conta (sem as compras no cartão) - cofrinhos do mês. */
   balance_cents: number;
   available_account_cents: number;
   total_saved_in_goals_cents: number;

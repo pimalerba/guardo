@@ -241,6 +241,20 @@ export default function HomeScreen() {
           </View>
         </Pressable>
       </View>
+
+      {(summary?.card_expense_cents ?? 0) > 0 ? (
+        <Text
+          style={[
+            theme.typography.caption,
+            { color: '#E6DEFF', marginTop: 10 },
+          ]}
+        >
+          As despesas do mês incluem{' '}
+          {formatCentsToBRL(summary?.card_expense_cents ?? 0)} no cartão, que
+          só saem da conta quando a fatura for paga. O saldo em conta não
+          desconta esse valor.
+        </Text>
+      ) : null}
     </ClayCard>
   );
 
