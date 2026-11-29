@@ -89,8 +89,9 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   gráfico de 6 meses, card de Despesas e Últimas Transações da Home.
 
 ### Exportação e gráfico (etapa 6)
-- CSV de transações: as colunas antigas ficam na mesma ordem e Cartão e Parcela ("3/10") entram no
-  fim. O pagamento de fatura é uma linha própria (Tipo "Pagamento de fatura", Descrição "Fatura de
+- CSV de transações: as colunas antigas ficam na mesma ordem e Cartão e Parcela ("3 de 10") entram
+  no fim. O CSV não usa "3/10" porque o Excel em português converte isso em data; nas telas e no
+  PDF a marca continua "3/10". O pagamento de fatura é uma linha própria (Tipo "Pagamento de fatura", Descrição "Fatura de
   nov/2026", data do pagamento, sem categoria), só no tipo Todos e sem categoria escolhida. Não
   há totais no arquivo, então o pagamento não conta como despesa.
 - Relatório mensal (PDF e CSV): Receitas, Despesas (incluem compras no cartão, pela data da
@@ -128,11 +129,20 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
-| 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Em andamento |
+| 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Concluída |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
 | 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |
 
 ## Pendências para depois
+- **Saldo do PDF não desconta os cofrinhos, mas o saldo líquido do app desconta:** o "Saldo do
+  período" do relatório mensal (PDF e CSV) é receitas - despesas pagas na conta - faturas pagas,
+  como era antes, sem descontar os aportes nos cofrinhos. O saldo líquido do mês do app também
+  desconta os cofrinhos. Conferir quando houver cofrinhos no mês e decidir se o relatório deve
+  acompanhar o app (isso muda a saída do PDF sem cartão, hoje idêntica à anterior).
+- **Relatório de um mês mostra a fatura que fecha naquele mês, não a que vence:** na seção
+  "Cartões" do relatório mensal, a fatura é a de mês de referência igual ao mês do relatório
+  (a que fecha nele). A fatura que vence naquele mês pode ser a do mês anterior. Decidir se mostra
+  a que vence, a que fecha ou as duas.
 - **ATENÇÃO, etapa 7: o backup transforma parcelas em despesas comuns da conta e muda o saldo na
   restauração.** O backup atual não guarda `card_id` nem os campos de parcela. Ao restaurar, toda
   compra no cartão e toda parcela (inclusive as de datas futuras) volta como despesa comum da
