@@ -19,6 +19,7 @@ export function invalidateCardDerived(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ['cards', 'purchaseLock'] });
   queryClient.invalidateQueries({ queryKey: ['cards', 'openCents'] });
   queryClient.invalidateQueries({ queryKey: ['cards', 'installmentGroup'] });
+  queryClient.invalidateQueries({ queryKey: ['cards', 'payments'] });
 }
 
 export function useCardOverviews() {
@@ -33,6 +34,15 @@ export function useCardInvoice(cardId?: string, invoiceMonth?: string) {
     queryKey: queryKeys.cards.invoice(cardId ?? '', invoiceMonth ?? ''),
     queryFn: () => CardInvoiceRepository.getInvoice(cardId!, invoiceMonth!),
     enabled: Boolean(cardId && invoiceMonth),
+  });
+}
+
+/** Pagamentos de fatura do mês, para a lista de Transações (`enabled` falso não consulta). */
+export function useCardPaymentsInMonth(month: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.cards.payments(month),
+    queryFn: () => CardInvoiceRepository.listPaymentsByMonth(month),
+    enabled,
   });
 }
 

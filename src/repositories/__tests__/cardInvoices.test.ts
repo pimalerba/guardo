@@ -227,6 +227,24 @@ describe('Fatura e pagamento do cartão', () => {
       expect(inv.status).toBe('paid');
     });
 
+    it('uma fatura ainda aberta (antes do fechamento) aceita pagamento antecipado', async () => {
+      // Hoje é 10/10 e a fatura de outubro só fecha em 25/10
+      const open = await CardInvoiceRepository.getInvoice(cardId, '2026-10', '2026-10-10');
+      expect(open.status).toBe('open');
+      expect(open.to_pay_cents).toBe(15000);
+
+      await CardInvoiceRepository.payInvoice({
+        card_id: cardId,
+        invoice_month: '2026-10',
+        amount_cents: 15000,
+        paid_date: '2026-10-10',
+      });
+      const after = await CardInvoiceRepository.getInvoice(cardId, '2026-10', '2026-10-10');
+      expect(after.status).toBe('paid');
+      expect(after.paid_cents).toBe(15000);
+      expect(await ReportRepository.getAvailableAccountBalance()).toBe(85000);
+    });
+
     it('recusa valor zero, negativo e inválido', async () => {
       for (const amount of [0, -100, Number.NaN]) {
         await expect(
@@ -621,6 +639,155 @@ describe('Fatura e pagamento do cartão', () => {
       const inv = await CardInvoiceRepository.getInvoice(cardId, '2026-10', '2026-11-04');
       expect(inv.to_pay_cents).toBe(1000);
       expect(inv.status).toBe('closed');
+    });
+  });
+
+  describe('pagamentos na lista de Transações', () => {
+    const {
+      buildDaySections,
+      filterCardPayments,
+      formatPaymentSubtitle,
+    } = require('@/utils/transactionList');
+
+    it('lista os pagamentos do mês pela data do pagamento, com o nome do cartão', async () => {
+      await CardInvoiceRepository.payInvoice({
+        card_id: cardId,
+        invoice_month: '2026-10',
+        amount_cents: 6000,
+        paid_date: '2026-11-03',
+      });
+      await CardInvoiceRepository.payInvoice({
+        card_id: cardId,
+        invoice_month: '2026-10',
+        amount_cents: 9000,
+        paid_date: '2026-12-02',
+      });
+
+      const nov = await CardInvoiceRepository.listPaymentsByMonth('2026-11');
+      expect(nov).toHaveLength(1);
+      expect(nov[0]).toMatchObject({
+        card_id: cardId,
+        card_name: 'Nubank',
+        invoice_month: '2026-10',
+        amount_cents: 6000,
+        paid_date: '2026-11-03',
+      });
+      expect(formatPaymentSubtitle(nov[0])).toBe('Nubank • fatura de out/2026');
+
+      expect(await CardInvoiceRepository.listPaymentsByMonth('2026-10')).toEqual([]);
+      expect(await CardInvoiceRepository.listPaymentsByMonth('2026-12')).toHaveLength(1);
+    });
+
+    it('a lista junta transações e pagamentos do mês na ordem das datas', async () => {
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 2000,
+        date: '2026-11-10',
+      });
+      await CardInvoiceRepository.payInvoice({
+        card_id: cardId,
+        invoice_month: '2026-10',
+        amount_cents: 15000,
+        paid_date: '2026-11-05',
+      });
+
+      const transactions = await TransactionRepository.list({ month: '2026-11' });
+      const payments = await CardInvoiceRepository.listPaymentsByMonth('2026-11');
+      const sections = buildDaySections(transactions, payments);
+
+      expect(sections.map((s: any) => s.date)).toEqual(['2026-11-10', '2026-11-05']);
+      // Total do dia: despesa da conta no dia 10; só o pagamento no dia 5
+      expect(sections[0].totalDayCents).toBe(-2000);
+      expect(sections[1].totalDayCents).toBe(-15000);
+    });
+
+    it('o pagamento nunca aparece em Despesas, em Receitas nem com categoria escolhida', async () => {
+      await CardInvoiceRepository.payInvoice({
+        card_id: cardId,
+        invoice_month: '2026-10',
+        amount_cents: 15000,
+        paid_date: '2026-11-05',
+      });
+      const payments = await CardInvoiceRepository.listPaymentsByMonth('2026-11');
+      const base = { categoryId: null, search: '' };
+
+      expect(filterCardPayments(payments, { ...base, type: 'all' })).toHaveLength(1);
+      expect(filterCardPayments(payments, { ...base, type: 'expense' })).toEqual([]);
+      expect(filterCardPayments(payments, { ...base, type: 'income' })).toEqual([]);
+      expect(
+        filterCardPayments(payments, { type: 'all', categoryId: 'cat-food', search: '' })
+      ).toEqual([]);
+      expect(filterCardPayments(payments, { ...base, type: 'all', search: 'nubank' })).toHaveLength(1);
+
+      // E o pagamento não vira transação: o filtro Despesas do banco não o enxerga
+      const expenses = await TransactionRepository.list({ month: '2026-11', type: 'expense' });
+      expect(expenses).toEqual([]);
+    });
+
+    it('a linha de pagamento abre a fatura do cartão e do mês certos', async () => {
+      const other = await CardRepository.create({
+        name: 'PiBank',
+        limit_cents: 50000,
+        closing_day: 10,
+        due_day: 20,
+      });
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 4000,
+        date: '2026-10-05',
+        card_id: other.id,
+      });
+      await CardInvoiceRepository.payInvoice({
+        card_id: other.id,
+        invoice_month: '2026-10',
+        amount_cents: 4000,
+        paid_date: '2026-11-03',
+      });
+
+      const [payment] = await CardInvoiceRepository.listPaymentsByMonth('2026-11');
+      // A tela abre a fatura com estes dois valores
+      const invoice = await CardInvoiceRepository.getInvoice(
+        payment.card_id,
+        payment.invoice_month,
+        '2026-11-04'
+      );
+      expect(invoice.card_name).toBe('PiBank');
+      expect(invoice.invoice_month).toBe('2026-10');
+      expect(invoice.payments.map((p: any) => p.id)).toEqual([payment.id]);
+    });
+
+    it('o pagamento não altera orçamento, relatórios nem a lista de despesas', async () => {
+      await BudgetRepository.upsert({
+        category_id: 'cat-food',
+        month: '2026-11',
+        limit_cents: 50000,
+      });
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 2000,
+        date: '2026-11-10',
+      });
+      const budgetBefore = (await BudgetRepository.getByMonthWithUsage('2026-11'))[0].spent_cents;
+      const summaryBefore = await ReportRepository.getMonthlySummary('2026-11');
+      const slicesBefore = await ReportRepository.getExpensesByCategory('2026-11');
+      const cashflowBefore = await ReportRepository.getLastSixMonthsCashflow('2026-11');
+
+      await CardInvoiceRepository.payInvoice({
+        card_id: cardId,
+        invoice_month: '2026-10',
+        amount_cents: 15000,
+        paid_date: '2026-11-12',
+      });
+
+      expect((await BudgetRepository.getByMonthWithUsage('2026-11'))[0].spent_cents).toBe(budgetBefore);
+      const summaryAfter = await ReportRepository.getMonthlySummary('2026-11');
+      expect(summaryAfter.total_expense_cents).toBe(summaryBefore.total_expense_cents);
+      expect(summaryAfter.top_expense_category).toEqual(summaryBefore.top_expense_category);
+      expect(await ReportRepository.getExpensesByCategory('2026-11')).toEqual(slicesBefore);
+      expect(await ReportRepository.getLastSixMonthsCashflow('2026-11')).toEqual(cashflowBefore);
     });
   });
 
