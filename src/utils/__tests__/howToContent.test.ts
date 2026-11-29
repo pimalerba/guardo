@@ -10,6 +10,7 @@ describe('Conteúdo do "Como usar"', () => {
         'budgets',
         'goals',
         'recurring',
+        'cards',
         'reports',
         'backup',
         'navigation',

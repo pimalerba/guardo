@@ -56,8 +56,8 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 
 | # | Etapa | Branch | Estado |
 |---|-------|--------|--------|
-| 1 | Esquema, migração 003 e tipos | `cartao-1-esquema` | Em andamento |
-| 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Pendente |
+| 1 | Esquema, migração 003 e tipos | `cartao-1-esquema` | Concluída |
+| 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Em andamento |
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Pendente |
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Pendente |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Pendente |

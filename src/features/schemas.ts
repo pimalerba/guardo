@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isDuplicateCardName } from '@/utils/cards';
 
 export const transactionFormSchema = z.object({
   type: z.enum(['income', 'expense'], {
@@ -118,3 +119,46 @@ export const recurringRuleFormSchema = z.object({
 });
 
 export type RecurringRuleFormData = z.infer<typeof recurringRuleFormSchema>;
+
+const cardDaySchema = (requiredMessage: string, label: string) =>
+  z
+    .number({
+      required_error: requiredMessage,
+      invalid_type_error: requiredMessage,
+    })
+    .int(`${label} deve ser um número inteiro.`)
+    .min(1, `${label} deve estar entre 1 e 31.`)
+    .max(31, `${label} deve estar entre 1 e 31.`);
+
+/**
+ * Esquema do formulário de cartão. `takenNames` são os nomes dos outros cartões
+ * ativos, usados para impedir nomes repetidos (sem diferenciar acentos e maiúsculas).
+ */
+export function createCardFormSchema(takenNames: string[] = []) {
+  return z.object({
+    name: z
+      .string({ required_error: 'Informe o nome do cartão.' })
+      .trim()
+      .min(1, 'Informe o nome do cartão.')
+      .max(30, 'O nome pode ter no máximo 30 caracteres.')
+      .refine((value) => !isDuplicateCardName(value, takenNames), {
+        message: 'Você já tem um cartão ativo com esse nome.',
+      }),
+    limit_cents: z
+      .number({
+        required_error: 'Informe o limite do cartão.',
+        invalid_type_error: 'Informe o limite do cartão.',
+      })
+      .int('O limite deve ter no máximo 2 casas decimais.')
+      .positive('O limite deve ser maior que R$ 0,00.'),
+    closing_day: cardDaySchema(
+      'Informe o dia de fechamento.',
+      'O dia de fechamento'
+    ),
+    due_day: cardDaySchema('Informe o dia de vencimento.', 'O dia de vencimento'),
+  });
+}
+
+export const cardFormSchema = createCardFormSchema();
+
+export type CardFormData = z.infer<typeof cardFormSchema>;

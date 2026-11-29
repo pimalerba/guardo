@@ -30,5 +30,10 @@ export const queryKeys = {
     list: ['recurring', 'list'] as const,
     detail: (id: string) => ['recurring', 'detail', id] as const,
   },
+  cards: {
+    all: ['cards'] as const,
+    list: ['cards', 'list'] as const,
+    detail: (id: string) => ['cards', 'detail', id] as const,
+  },
   onboarding: ['onboarding'] as const,
 };

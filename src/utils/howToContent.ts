@@ -9,6 +9,7 @@ export type HowToIconKey =
   | 'budget'
   | 'goals'
   | 'recurring'
+  | 'cards'
   | 'reports'
   | 'backup'
   | 'navigation';
@@ -79,6 +80,18 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
     ],
   },
   {
+    id: 'cards',
+    icon: 'cards',
+    title: 'Cartões de crédito',
+    summary: 'Cadastre seus cartões para ter tudo organizado em um só lugar.',
+    steps: [
+      'Em Mais, abra "Cartões" e toque em "Adicionar cartão".',
+      'Informe o nome, o limite e os dias de fechamento e de vencimento da fatura.',
+      'Para mudar algum dado, toque no cartão na lista.',
+      'Se não usa mais um cartão, arquive-o. Você pode desarquivar quando quiser.',
+    ],
+  },
+  {
     id: 'reports',
     icon: 'reports',
     title: 'Relatórios e exportação',
@@ -106,9 +119,10 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
     title: 'Onde fica cada coisa',
     summary: 'A barra inferior tem 4 abas: Início, Transações, Orçamento e Mais.',
     steps: [
-      'Metas, Recorrentes, Relatórios e Ajustes ficam dentro da aba Mais.',
+      'Metas, Recorrentes, Cartões, Relatórios e Ajustes ficam dentro da aba Mais.',
       'Metas & Cofrinhos: seus objetivos e aportes.',
       'Transações Recorrentes: contas fixas e salários.',
+      'Cartões: o cadastro dos seus cartões de crédito.',
       'Relatórios & Gráficos: resumos e gráficos do mês.',
       'Ajustes, Categorias & Backup: categorias, backup, exportação e limpeza de dados.',
     ],
