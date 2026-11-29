@@ -86,7 +86,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 1 | Esquema, migração 003 e tipos | `cartao-1-esquema` | Concluída |
 | 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Concluída |
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
-| 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Em andamento |
+| 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Pendente |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-relatorios` | Pendente |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
@@ -95,11 +95,24 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 ## Pendências para depois
 - **Idioma do seletor de data no iOS:** o modificador `environment('locale', 'pt-BR')` em
   `NativeDateField.ios.tsx` provavelmente não tem efeito, porque o Swift só reconhece
-  identificadores como `pt_BR` (com sublinhado). Trocar e conferir no aparelho.
-- **Botão aninhado na lista de cartões:** em `more/cards/index.tsx`, o botão Desarquivar fica
-  dentro do card que também é tocável. Só aparece como aviso na versão web; limpar a estrutura.
+  identificadores como `pt_BR` (com sublinhado). Confirmado no teste: a data do formulário de
+  pagamento aparece em inglês. Trocar para `pt_BR` e conferir no aparelho (vale para todos os
+  formulários com data).
+- **Fatura vencida e não paga some de Próximas Contas:** hoje só entram as faturas que vencem nos
+  próximos 30 dias. Uma fatura vencida com valor a pagar deveria continuar aparecendo, destacada,
+  até ser paga (`CardInvoiceRepository.listUpcoming` e a Home).
+- **Texto da fatura cortado em Próximas Contas:** na Home, a linha da fatura mostra "venc…" por
+  falta de espaço. Deixar quebrar em duas linhas ou encurtar (`index.tsx`, seção de próximas contas).
+- **Gráfico de 6 meses sem pagamentos de fatura:** o gráfico de Receitas vs. Despesas mostra as
+  despesas pela data da compra e não mostra os pagamentos de fatura. Decidir como exibir (etapa 6).
+- **Limpar dados e importação de backup (revisar na etapa 7):** na etapa 4, `clearAllData` passou a
+  apagar também `card_payments` e `credit_cards`, e a importação passou a apagar `card_payments`,
+  para que pagamentos não continuem descontando do saldo. A etapa 7 deve revisar isso junto com o
+  backup versão 3, que vai guardar e restaurar cartões, compras e pagamentos.
 - **Exportação CSV e PDF:** continuam contando as compras no cartão como despesa e descontando
-  do saldo do PDF mensal. Ajustar na etapa 6.
+  do saldo do PDF mensal, e ignoram os pagamentos de fatura. Ajustar na etapa 6.
+- ~~**Botão aninhado na lista de cartões**~~ Resolvido na etapa 4: a área de cima do card abre a
+  fatura e os botões Editar e Desarquivar ficam ao lado, não dentro dela.
 
 ## Compatibilidade
 - Migração só com `ADD COLUMN` nulos e tabelas novas: dados existentes são preservados.
