@@ -154,11 +154,18 @@ export default function SettingsScreen() {
         backupData.categories.length +
         backupData.budgets.length +
         backupData.goals.length +
-        (backupData.recurring_rules?.length ?? 0);
+        (backupData.recurring_rules?.length ?? 0) +
+        (backupData.credit_cards?.length ?? 0) +
+        (backupData.card_payments?.length ?? 0);
+      const cardLines =
+        (backupData.credit_cards?.length ?? 0) > 0 ||
+        (backupData.card_payments?.length ?? 0) > 0
+          ? `• ${backupData.credit_cards?.length ?? 0} cartões\n• ${backupData.card_payments?.length ?? 0} pagamentos de fatura\n`
+          : '';
 
       Alert.alert(
         'Confirmar Restauração',
-        `Deseja restaurar este backup (Versão ${payloadValidation.payload.version}) contendo:\n• ${backupData.categories.length} categorias\n• ${backupData.transactions.length} transações\n• ${backupData.budgets.length} orçamentos\n• ${backupData.goals.length} metas\n${backupData.recurring_rules ? `• ${backupData.recurring_rules.length} regras recorrentes\n` : ''}\nATENÇÃO: Todos os dados atuais deste dispositivo serão substituídos.`,
+        `Deseja restaurar este backup (Versão ${payloadValidation.payload.version}) contendo:\n• ${backupData.categories.length} categorias\n• ${backupData.transactions.length} transações\n• ${backupData.budgets.length} orçamentos\n• ${backupData.goals.length} metas\n${backupData.recurring_rules ? `• ${backupData.recurring_rules.length} regras recorrentes\n` : ''}${cardLines}\nATENÇÃO: Todos os dados atuais deste dispositivo serão substituídos.`,
         [
           { text: 'Cancelar', style: 'cancel' },
           {
@@ -394,7 +401,8 @@ export default function SettingsScreen() {
             ]}
           >
             Exporte seus dados para guardar na nuvem ou importe de outro
-            dispositivo.
+            dispositivo. O arquivo inclui também cartões, faturas, parcelas e
+            pagamentos de fatura.
           </Text>
 
           <View style={styles.backupBtns}>

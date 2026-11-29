@@ -30,7 +30,7 @@ Este documento consolida o estado atual do aplicativo, sua arquitetura, decisõe
 | **Recorrentes** | Concluído | Tabela `recurring_rules` (migração 002). Frequências semanal, mensal e anual. Motor idempotente `computeOccurrences` e `RecurringRepository.generateDue`. Gerenciamento em tela dedicada. |
 | **Relatórios e Gráficos** | Concluído | Agregações SQL (`SUM`/`GROUP BY`). Gráfico Donut de despesas por categoria e Gráfico de Barras dos últimos 6 meses. |
 | **Exportação de Dados** | Concluído | Exportação CSV (compatível com Excel brasileiro, UTF-8 BOM, ponto-e-vírgula e proteção contra injeção de fórmulas) e Relatório em PDF via `expo-print`. |
-| **Backup JSON (v2)** | Concluído | Exportação e importação atômica em transação com validação de esquema Zod, checagem de FKs e rollback em caso de falha. |
+| **Backup JSON (v3)** | Concluído | Exportação e importação atômica em transação com validação de esquema Zod, checagem de FKs e rollback em caso de falha. |
 | **Modo Escuro** | Concluído | Temas Claro, Escuro e Automático (seguindo o sistema). Persistência local sem flash na abertura. Contraste WCAG AA validado por testes. |
 | **Identidade Visual** | Concluído | Ícone do cofrinho e splash screen adaptados para modo claro e escuro. Onboarding com logotipo vetorial. |
 | **Camada iOS Nativa** | Concluído | `NativeTabs` com SF Symbols, Liquid Glass no iOS 26+, `DatePicker` nativo `@expo/ui`, `formSheet` nativo, feedback tátil (`expo-haptics`) e layout adaptativo para janelas largas (`useWindowClass`). |

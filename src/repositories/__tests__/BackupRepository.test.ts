@@ -88,11 +88,13 @@ describe('BackupRepository (Exportação, Importação e Rollback)', () => {
     );
   });
 
-  it('exporta backup na versão 2 contendo recurring_rules e transações vinculadas', async () => {
+  it('exporta backup na versão 3 contendo recurring_rules e transações vinculadas', async () => {
     const backup = await BackupRepository.exportBackupData();
 
     expect(backup.app).toBe('Guardô');
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
+    expect(backup.data.credit_cards).toEqual([]);
+    expect(backup.data.card_payments).toEqual([]);
     expect(backup.data.categories).toHaveLength(1);
     expect(backup.data.recurring_rules).toHaveLength(1);
     expect(backup.data.recurring_rules?.[0].id).toBe('rule-orig');

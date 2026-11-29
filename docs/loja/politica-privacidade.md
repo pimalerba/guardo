@@ -16,7 +16,7 @@ Nosso compromisso é absoluto: **o Guardô foi concebido sob o princípio de Pri
 ## 1. Armazenamento 100% Local no Dispositivo
 
 1. **Sem Criação de Conta:** O Guardô não exige cadastro, nome, e-mail, telefone, CPF, senhas ou qualquer dado de identificação pessoal.
-2. **Banco de Dados no Dispositivo:** Todas as informações registradas no aplicativo — incluindo transações, valores, categorias, orçamentos, metas de economia e regras recorrentes — são gravadas **exclusivamente na memória interna do seu próprio dispositivo**, utilizando um banco de dados SQLite local.
+2. **Banco de Dados no Dispositivo:** Todas as informações registradas no aplicativo — incluindo transações, valores, categorias, orçamentos, metas de economia, regras recorrentes, cartões de crédito, parcelas e pagamentos de fatura — são gravadas **exclusivamente na memória interna do seu próprio dispositivo**, utilizando um banco de dados SQLite local.
 3. **Sem Servidores ou Nuvem:** O aplicativo não se comunica com servidores externos, APIs de terceiros ou serviços em nuvem para sincronização de dados. Se o seu dispositivo estiver sem conexão com a internet, o Guardô continuará funcionando normalmente com todos os seus recursos.
 
 ---

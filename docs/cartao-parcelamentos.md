@@ -60,7 +60,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 - Lista de cartões destaca a fatura fechada mais antiga com valor a pagar; se não houver, a
   fatura em que uma compra de hoje entraria.
 - Limpar todos os dados (e restaurar um backup) também apaga os pagamentos de fatura, para eles
-  não continuarem descontando do saldo. Backup dos cartões: etapa 7.
+  não continuarem descontando do saldo. O backup dos cartões entrou na etapa 7.
 
 ### Parcelamento (etapa 5)
 - Só existe com cartão; de 2 a 24 parcelas (1 é compra à vista). O valor digitado é o total.
@@ -130,7 +130,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Concluída |
-| 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
+| 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Em andamento (aguardando teste no iPhone) |
 | 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |
 
 ## Pendências para depois
@@ -143,14 +143,10 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   "Cartões" do relatório mensal, a fatura é a de mês de referência igual ao mês do relatório
   (a que fecha nele). A fatura que vence naquele mês pode ser a do mês anterior. Decidir se mostra
   a que vence, a que fecha ou as duas.
-- **ATENÇÃO, etapa 7: o backup transforma parcelas em despesas comuns da conta e muda o saldo na
-  restauração.** O backup atual não guarda `card_id` nem os campos de parcela. Ao restaurar, toda
-  compra no cartão e toda parcela (inclusive as de datas futuras) volta como despesa comum da
-  conta e passa a descontar do saldo. Exemplo verificado em teste: receita de R$ 1.000,00 e compra
-  de R$ 600,00 em 3x dão saldo de R$ 1.000,00; depois de exportar e restaurar, o saldo cai para
-  R$ 400,00. A etapa 7 precisa guardar e restaurar cartões, compras, parcelas e pagamentos. O teste
-  "backup atual (pendência da etapa 7)" em `cardInstallments.test.ts` registra o comportamento de
-  hoje e deve ser trocado junto com a correção.
+- ~~**O backup transformava parcelas em despesas comuns e mudava o saldo na restauração**~~
+  Resolvido na etapa 7: o backup versão 3 guarda cartões, compras, parcelas e pagamentos. O teste
+  de `cardInstallments.test.ts` agora confere que R$ 1.000,00 continuam R$ 1.000,00 depois de
+  exportar e restaurar.
 - ~~**Exportação CSV e PDF sem a marca de parcela**~~ Resolvido na etapa 6: o CSV ganhou as
   colunas Cartão e Parcela e o PDF mostra o cartão e a marca na lista de transações.
 - **Cards de Despesas do mês atual incluem parcelas com data ainda futura:** no mês corrente, o
@@ -171,10 +167,27 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   saem como linhas próprias no CSV e numa seção do PDF, sem contar como despesa.
 - ~~**Gráfico de 6 meses sem pagamentos de fatura**~~ Resolvido na etapa 6: o gráfico continua só
   com despesas pela data da compra, com um texto dizendo que pagamento de fatura não é gasto.
-- **Limpar dados e importação de backup (revisar na etapa 7):** na etapa 4, `clearAllData` passou a
-  apagar também `card_payments` e `credit_cards`, e a importação passou a apagar `card_payments`,
-  para que pagamentos não continuem descontando do saldo. A etapa 7 deve revisar isso junto com o
-  backup versão 3, que vai guardar e restaurar cartões, compras e pagamentos.
+- ~~**Limpar dados e importação de backup (revisar na etapa 7)**~~ Revisado na etapa 7: a mudança
+  da etapa 4 estava incompleta (a importação apagava `card_payments`, mas deixava `credit_cards`
+  para trás). Agora `clearAllData` e a importação apagam `card_payments`, `transactions` e
+  `credit_cards`, nessa ordem.
+
+### Backup versão 3 (etapa 7)
+- O arquivo ganha `credit_cards`, `card_payments` e, em `transactions`, `card_id`,
+  `installment_group_id`, `installment_no` e `installment_total`. Campos antigos não mudam.
+- Versões 1 e 2 continuam sendo importadas: cartões e pagamentos ficam vazios e os campos novos
+  das transações ficam nulos (qualquer campo de cartão que venha nesses arquivos é descartado).
+  Na versão 3 as listas e os campos novos são obrigatórios (podem ser vazios ou nulos).
+- A restauração valida o arquivo inteiro antes de apagar algo e apaga e insere numa única
+  transação, com rollback em caso de erro. O repositório valida de novo, sem confiar na tela.
+- Recusa, com mensagem em português: cartão ou pagamento que aponta para cartão inexistente,
+  parcela maior que o total, parcela sem cartão ou incompleta, grupo com cartões diferentes ou
+  números repetidos, IDs repetidos, centavos não inteiros ou negativos, dias fora de 1 a 31 e
+  limite menor ou igual a zero.
+- Depois de restaurar ou limpar, todos os caches do react-query são atualizados (inclusive os
+  das telas que estão abertas por baixo).
+- `backup-demo.json` passou para a versão 3, com um cartão, uma compra à vista, uma parcelada em
+  3x e um pagamento de fatura.
 - ~~**Exportação CSV e PDF (saldo)**~~ Resolvido na etapa 6: o saldo do PDF só desconta as
   despesas pagas na conta e as faturas pagas no mês.
 - ~~**Botão aninhado na lista de cartões**~~ Resolvido na etapa 4: a área de cima do card abre a

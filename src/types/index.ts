@@ -208,5 +208,8 @@ export interface GuardoBackupPayload {
     goals: Goal[];
     goal_contributions: GoalContribution[];
     recurring_rules?: RecurringRule[];
+    /** Versão 3 em diante; nas versões 1 e 2 a importação trata como lista vazia. */
+    credit_cards?: CreditCard[];
+    card_payments?: CardPayment[];
   };
 }

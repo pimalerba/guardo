@@ -35,7 +35,9 @@ export function useImportBackup() {
     mutationFn: (payload: GuardoBackupPayload) =>
       BackupRepository.importBackupData(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries();
+      // Todos os dados mudaram (inclusive cartões e faturas): atualiza também as
+      // telas que estão abertas por baixo (Home, Transações, Cartões, fatura...).
+      return queryClient.invalidateQueries({ refetchType: 'all' });
     },
   });
 }
@@ -46,7 +48,7 @@ export function useClearAllData() {
   return useMutation({
     mutationFn: () => BackupRepository.clearAllData(),
     onSuccess: () => {
-      queryClient.invalidateQueries();
+      return queryClient.invalidateQueries({ refetchType: 'all' });
     },
   });
 }

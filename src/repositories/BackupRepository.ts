@@ -1,8 +1,11 @@
 import { getDatabase, runInTransaction } from '@/db';
 import { seedDefaultCategories } from '@/db/seed';
+import { CURRENT_BACKUP_VERSION, validateBackupPayload } from '@/utils/backup';
 import {
   Budget,
+  CardPayment,
   Category,
+  CreditCard,
   GuardoBackupPayload,
   Goal,
   GoalContribution,
@@ -30,20 +33,35 @@ export const BackupRepository: IBackupRepository = {
       budgets,
       goals,
       goal_contributions,
+      credit_cards,
+      card_payments,
     ] = await Promise.all([
       db.getAllAsync<Category>(`SELECT * FROM categories ORDER BY created_at ASC;`),
       db.getAllAsync<RecurringRule>(`SELECT * FROM recurring_rules ORDER BY created_at ASC;`),
-      db.getAllAsync<Transaction>(`SELECT * FROM transactions ORDER BY date ASC;`),
+      db.getAllAsync<Transaction>(
+        `SELECT id, category_id, type, amount_cents, description, date, created_at,
+                recurring_rule_id, occurrence_date,
+                card_id, installment_group_id, installment_no, installment_total
+         FROM transactions ORDER BY date ASC, created_at ASC, id ASC;`
+      ),
       db.getAllAsync<Budget>(`SELECT * FROM budgets ORDER BY month ASC;`),
       db.getAllAsync<Goal>(`SELECT * FROM goals ORDER BY created_at ASC;`),
       db.getAllAsync<GoalContribution>(
         `SELECT * FROM goal_contributions ORDER BY date ASC;`
       ),
+      db.getAllAsync<CreditCard>(
+        `SELECT id, name, limit_cents, closing_day, due_day, archived, created_at
+         FROM credit_cards ORDER BY created_at ASC, id ASC;`
+      ),
+      db.getAllAsync<CardPayment>(
+        `SELECT id, card_id, invoice_month, amount_cents, paid_date, created_at
+         FROM card_payments ORDER BY paid_date ASC, created_at ASC, id ASC;`
+      ),
     ]);
 
     return {
       app: 'Guardô',
-      version: 2,
+      version: CURRENT_BACKUP_VERSION,
       exported_at: new Date().toISOString(),
       data: {
         categories,
@@ -52,22 +70,35 @@ export const BackupRepository: IBackupRepository = {
         budgets,
         goals,
         goal_contributions,
+        credit_cards,
+        card_payments,
       },
     };
   },
 
-  async importBackupData(payload: GuardoBackupPayload): Promise<void> {
+  async importBackupData(rawPayload: GuardoBackupPayload): Promise<void> {
+    // Valida o arquivo INTEIRO antes de tocar no banco. Se algo estiver errado,
+    // lança o erro sem apagar nada.
+    const validation = validateBackupPayload(rawPayload);
+    if (!validation.valid || !validation.payload) {
+      throw new Error(validation.error ?? 'Backup inválido.');
+    }
+    const payload = validation.payload;
+    const data = payload.data;
+
     const db = await getDatabase();
 
+    // Apagar e inserir acontecem numa única transação: qualquer falha desfaz tudo.
     await runInTransaction(db, async (txn) => {
-      // Pagamentos de fatura pertencem às compras que serão substituídas: se
-      // ficassem, continuariam descontando do saldo (backup de cartões: etapa 7).
+      // Ordem das chaves estrangeiras: pagamentos e transações saem antes dos
+      // cartões; os cartões entram antes das transações e dos pagamentos.
       await txn.execAsync(`
         DELETE FROM card_payments;
         DELETE FROM goal_contributions;
         DELETE FROM goals;
         DELETE FROM budgets;
         DELETE FROM transactions;
+        DELETE FROM credit_cards;
         DELETE FROM recurring_rules;
         DELETE FROM categories;
       `);
@@ -112,11 +143,28 @@ export const BackupRepository: IBackupRepository = {
         }
       }
 
-      for (const tx of payload.data.transactions) {
+      for (const card of data.credit_cards ?? []) {
+        await txn.runAsync(
+          `INSERT INTO credit_cards (id, name, limit_cents, closing_day, due_day, archived, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?);`,
+          [
+            card.id,
+            card.name,
+            Math.trunc(card.limit_cents),
+            card.closing_day,
+            card.due_day,
+            card.archived ? 1 : 0,
+            card.created_at,
+          ]
+        );
+      }
+
+      for (const tx of data.transactions) {
         await txn.runAsync(
           `INSERT INTO transactions (
-            id, category_id, type, amount_cents, description, date, created_at, recurring_rule_id, occurrence_date
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            id, category_id, type, amount_cents, description, date, created_at, recurring_rule_id, occurrence_date,
+            card_id, installment_group_id, installment_no, installment_total
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             tx.id,
             tx.category_id,
@@ -127,6 +175,25 @@ export const BackupRepository: IBackupRepository = {
             tx.created_at,
             tx.recurring_rule_id ?? null,
             tx.occurrence_date ?? null,
+            tx.card_id ?? null,
+            tx.installment_group_id ?? null,
+            tx.installment_no ?? null,
+            tx.installment_total ?? null,
+          ]
+        );
+      }
+
+      for (const p of data.card_payments ?? []) {
+        await txn.runAsync(
+          `INSERT INTO card_payments (id, card_id, invoice_month, amount_cents, paid_date, created_at)
+           VALUES (?, ?, ?, ?, ?, ?);`,
+          [
+            p.id,
+            p.card_id,
+            p.invoice_month,
+            Math.trunc(p.amount_cents),
+            p.paid_date,
+            p.created_at,
           ]
         );
       }

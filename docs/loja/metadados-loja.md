@@ -93,7 +93,7 @@ Visualize para onde vai o seu dinheiro com gráficos de pizza por categoria e co
 Exporte suas transações em arquivo CSV otimizado para o Microsoft Excel e Google Planilhas, com separador brasileiro (;) e proteção contra injeção de fórmulas. Gere relatórios executivos em PDF com um toque para impressão ou arquivamento.
 
 • BACKUP MANUAL SEGURO
-Mantenha cópias de segurança completas do seu banco de dados em arquivos JSON estruturados. Seus dados são seus e podem ser restaurados a qualquer momento.
+Mantenha cópias de segurança completas do seu banco de dados em arquivos JSON estruturados, incluindo cartões, faturas, parcelas e pagamentos. Seus dados são seus, ficam só no aparelho e podem ser restaurados a qualquer momento.
 
 • MODO ESCURO E DESIGN TÁTIL
 Visual harmonioso com suporte automático ao tema do sistema, alto contraste para leitura e acabamento nativo em Liquid Glass no iOS.

@@ -135,8 +135,11 @@ describe('Validação estrita de backups do Guardô (v1 e v2)', () => {
     const res = validateBackupPayload(baseValidBackupV2);
     expect(res.valid).toBe(true);
     expect(res.error).toBeUndefined();
-    expect(res.payload?.version).toBe(CURRENT_BACKUP_VERSION);
+    expect(res.payload?.version).toBe(2);
+    expect(CURRENT_BACKUP_VERSION).toBe(3);
     expect(res.payload?.data.recurring_rules).toHaveLength(1);
+    expect(res.payload?.data.credit_cards).toEqual([]);
+    expect(res.payload?.data.card_payments).toEqual([]);
   });
 
   it.each(['Guardô', 'Guardo', 'GUARDÔ', 'guardo', ' guardô '])(
@@ -179,8 +182,8 @@ describe('Validação estrita de backups do Guardô (v1 e v2)', () => {
   });
 
   describe('Validação de versão', () => {
-    it('rejeita backups com versão acima de 2 e orienta a atualizar o app', () => {
-      const futureBackup = { ...baseValidBackupV2, version: 3 };
+    it('rejeita backups com versão acima de 3 e orienta a atualizar o app', () => {
+      const futureBackup = { ...baseValidBackupV2, version: 4 };
       const res = validateBackupPayload(futureBackup);
       expect(res.valid).toBe(false);
       expect(res.error).toContain('mais recente do que a versão suportada');
