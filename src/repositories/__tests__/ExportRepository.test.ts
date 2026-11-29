@@ -2,6 +2,7 @@
 import type * as SQLite from 'expo-sqlite';
 import { migration001Initial } from '@/db/migrations/001_initial';
 import { migration002Recurring } from '@/db/migrations/002_recurring';
+import { migration003CreditCards } from '@/db/migrations/003_credit_cards';
 
 const { DatabaseSync } = require('node:sqlite');
 
@@ -21,6 +22,7 @@ function createSqliteAdapter(): SQLite.SQLiteDatabase {
   syncDb.exec('PRAGMA foreign_keys = ON;');
   syncDb.exec(migration001Initial.upSql);
   syncDb.exec(migration002Recurring.upSql);
+  syncDb.exec(migration003CreditCards.upSql);
 
   const adapter = {
     async execAsync(sql: string): Promise<void> {
@@ -205,6 +207,15 @@ describe('ExportRepository', () => {
 
       // Transações do mês
       expect(transactions).toHaveLength(3);
+    });
+
+    it('sem cartão, o relatório do mês é o de antes: saldo = receitas - despesas e nada de cartão', async () => {
+      const { summary } = await ExportRepository.getMonthlyReportData('2026-10', db);
+      expect(summary.netBalanceCents).toBe(summary.totalIncomeCents - summary.totalExpenseCents);
+      expect(summary.cardExpenseCents).toBe(0);
+      expect(summary.cardPaymentsCents).toBe(0);
+      expect(summary.cardPayments).toEqual([]);
+      expect(summary.cards).toEqual([]);
     });
   });
 });

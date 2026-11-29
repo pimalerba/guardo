@@ -228,6 +228,17 @@ export function ExportModal({
               </View>
             ) : null}
 
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.textSecondary, marginTop: 4 },
+              ]}
+            >
+              A planilha traz as colunas Cartão e Parcela. Os pagamentos de
+              fatura entram como linhas próprias, só com o tipo Todos e sem
+              categoria escolhida.
+            </Text>
+
             {/* Filtros avançados opcionais */}
             <Pressable
               onPress={() => setShowAdvancedFilters((prev) => !prev)}
