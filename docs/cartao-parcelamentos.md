@@ -130,8 +130,12 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Concluída |
-| 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Em andamento (aguardando teste no iPhone) |
-| 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |
+| 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Concluída |
+| 8 | Opcional: recorrentes no cartão | `cartao-8-recorrentes` | Pendente (opcional) |
+
+Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: fatura vencida e não paga some
+de Próximas Contas; texto cortado na Home; data do seletor em inglês; saldo do PDF sem
+cofrinhos; relatório de um mês mostra a fatura que fecha.
 
 ## Pendências para depois
 - **Saldo do PDF não desconta os cofrinhos, mas o saldo líquido do app desconta:** o "Saldo do
@@ -144,7 +148,8 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   (a que fecha nele). A fatura que vence naquele mês pode ser a do mês anterior. Decidir se mostra
   a que vence, a que fecha ou as duas.
 - ~~**O backup transformava parcelas em despesas comuns e mudava o saldo na restauração**~~
-  Resolvido na etapa 7: o backup versão 3 guarda cartões, compras, parcelas e pagamentos. O teste
+  Resolvido na etapa 7: o backup versão 3 guarda cartões, compras, parcelas e pagamentos, então
+  as parcelas não viram mais despesas comuns na restauração (testado também no iPhone). O teste
   de `cardInstallments.test.ts` agora confere que R$ 1.000,00 continuam R$ 1.000,00 depois de
   exportar e restaurar.
 - ~~**Exportação CSV e PDF sem a marca de parcela**~~ Resolvido na etapa 6: o CSV ganhou as
