@@ -319,6 +319,18 @@ export default function CardInvoiceScreen() {
                 >
                   Esta fatura não tem compras para pagar.
                 </Text>
+              ) : invoice.status === 'open' ? (
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    styles.payHint,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  Fatura aberta: você pode pagar antes do fechamento. Novas
+                  compras feitas até o fechamento entram nesta fatura e
+                  aumentam o saldo a pagar.
+                </Text>
               ) : invoice.status === 'paid' ? (
                 <Text
                   style={[

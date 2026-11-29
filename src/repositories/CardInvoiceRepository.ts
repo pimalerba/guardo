@@ -4,6 +4,7 @@ import {
   CardInvoice,
   CardOverview,
   CardPayment,
+  CardPaymentWithCard,
   CreditCard,
   TransactionWithCategory,
   UpcomingCardInvoice,
@@ -23,7 +24,7 @@ import {
   pickFocusInvoiceMonth,
 } from '@/utils/cardInvoice';
 import { formatCentsToBRL } from '@/utils/currency';
-import { getTodayISO } from '@/utils/date';
+import { getMonthDateRange, getTodayISO } from '@/utils/date';
 import { getDaysInMonth, getInvoiceMonth } from '@/utils/invoice';
 import { generateId } from '@/utils/uuid';
 
@@ -51,6 +52,8 @@ export interface ICardInvoiceRepository {
   payInvoice(input: PayInvoiceInput): Promise<CardPayment>;
   undoPayment(paymentId: string): Promise<void>;
   getPurchaseLock(transactionId: string): Promise<PurchaseLock>;
+  /** Pagamentos de fatura feitos no mês (pela data do pagamento), do mais recente ao mais antigo. */
+  listPaymentsByMonth(month: string): Promise<CardPaymentWithCard[]>;
 }
 
 type Db = SQLite.SQLiteDatabase;
@@ -324,6 +327,19 @@ export const CardInvoiceRepository: ICardInvoiceRepository = {
     if (result.changes === 0) {
       throw new Error('Pagamento não encontrado.');
     }
+  },
+
+  async listPaymentsByMonth(month: string): Promise<CardPaymentWithCard[]> {
+    const db = await getDatabase();
+    const { startDate, endDate } = getMonthDateRange(month);
+    return db.getAllAsync<CardPaymentWithCard>(
+      `SELECT p.*, COALESCE(c.name, 'Cartão') AS card_name
+       FROM card_payments p
+       LEFT JOIN credit_cards c ON c.id = p.card_id
+       WHERE p.paid_date >= ? AND p.paid_date <= ?
+       ORDER BY p.paid_date DESC, p.created_at DESC;`,
+      [startDate, endDate]
+    );
   },
 
   async getPurchaseLock(transactionId: string): Promise<PurchaseLock> {

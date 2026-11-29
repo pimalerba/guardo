@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
 import {
+  useCardPaymentsInMonth,
   useCategories,
   useDeleteTransaction,
   useLiquidGlass,
@@ -43,19 +44,26 @@ import {
   GlassSurface,
 } from '@/components/ui';
 import { MonthSelector } from '@/components/MonthSelector';
+import { CardPaymentRow } from '@/components/CardPaymentRow';
 import { TransactionRow } from '@/components/TransactionRow';
 import { formatDaySectionHeader, formatMonthYearPtBR } from '@/utils/date';
 import { formatCentsToBRL } from '@/utils/currency';
 import { DynamicIcon } from '@/utils/icons';
-import { TransactionWithCategory } from '@/types';
+import {
+  buildDaySections,
+  computeListTotals,
+  filterCardPayments,
+  ListDaySection,
+  ListEntry,
+  shouldShowCardPayments,
+} from '@/utils/transactionList';
 
-interface DaySection {
+/**
+ * Dia da lista. O total do dia é o movimento da conta: receitas, menos despesas
+ * da conta, menos pagamentos de fatura. Compras no cartão não entram.
+ */
+interface DaySection extends ListDaySection {
   title: string;
-  date: string;
-  /** Movimento da conta no dia; compras no cartão ainda não saíram da conta e ficam de fora. */
-  totalDayCents: number;
-  hasAccountMovement: boolean;
-  data: TransactionWithCategory[];
 }
 
 export default function TransactionsScreen() {
@@ -63,7 +71,7 @@ export default function TransactionsScreen() {
   const isLiquidGlass = useLiquidGlass();
   const { isRegular, maxContentWidth, columnGap } = useWindowClass();
   const insets = useSafeAreaInsets();
-  const sectionListRef = useRef<SectionList<TransactionWithCategory, DaySection>>(null);
+  const sectionListRef = useRef<SectionList<ListEntry, DaySection>>(null);
   useScrollToTop(sectionListRef as any);
   const {
     selectedMonth,
@@ -92,53 +100,45 @@ export default function TransactionsScreen() {
     search: searchQuery,
   });
 
-  const sections = useMemo<DaySection[]>(() => {
-    const grouped = new Map<string, TransactionWithCategory[]>();
-    for (const tx of transactions) {
-      const list = grouped.get(tx.date) ?? [];
-      list.push(tx);
-      grouped.set(tx.date, list);
-    }
+  // Pagamentos de fatura só aparecem em "Todos" e sem categoria escolhida.
+  const showPayments = shouldShowCardPayments({
+    type: filterType,
+    categoryId: filterCategoryId,
+  });
+  const { data: monthPayments = [] } = useCardPaymentsInMonth(
+    selectedMonth,
+    showPayments
+  );
+  const payments = useMemo(
+    () =>
+      filterCardPayments(monthPayments, {
+        type: filterType,
+        categoryId: filterCategoryId,
+        search: searchQuery,
+      }),
+    [monthPayments, filterType, filterCategoryId, searchQuery]
+  );
 
-    return Array.from(grouped.entries()).map(([date, items]) => {
-      const accountItems = items.filter((item) => !item.card_id);
-      const totalDayCents = accountItems.reduce(
-        (acc, item) =>
-          item.type === 'income'
-            ? acc + item.amount_cents
-            : acc - item.amount_cents,
-        0
-      );
-      return {
-        date,
-        title: formatDaySectionHeader(date),
-        totalDayCents,
-        hasAccountMovement: accountItems.length > 0,
-        data: items,
-      };
-    });
-  }, [transactions]);
+  const sections = useMemo<DaySection[]>(
+    () =>
+      buildDaySections(transactions, payments).map((section) => ({
+        ...section,
+        title: formatDaySectionHeader(section.date),
+      })),
+    [transactions, payments]
+  );
 
-  const monthTotals = useMemo(() => {
-    let incomeCents = 0;
-    let expenseCents = 0;
-    let cardCents = 0;
-    for (const tx of transactions) {
-      if (tx.type === 'income') {
-        incomeCents += tx.amount_cents;
-      } else {
-        expenseCents += tx.amount_cents;
-        if (tx.card_id) cardCents += tx.amount_cents;
-      }
-    }
-    return {
-      incomeCents,
-      expenseCents,
-      cardCents,
-      // Compras no cartão contam como despesa, mas não saíram da conta.
-      netCents: incomeCents - (expenseCents - cardCents),
-    };
-  }, [transactions]);
+  const monthTotals = useMemo(
+    () => computeListTotals(transactions, payments),
+    [transactions, payments]
+  );
+
+  const openInvoice = (cardId: string, invoiceMonth: string) => {
+    router.push({
+      pathname: '/(tabs)/more/cards/[id]/invoice',
+      params: { id: cardId, month: invoiceMonth },
+    } as any);
+  };
 
   const filterAndListColumn = (
     <View style={styles.listColumn}>
@@ -244,7 +244,7 @@ export default function TransactionsScreen() {
         <SectionList
           ref={sectionListRef}
           sections={sections}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => `${item.kind}_${item.id}`}
           showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[
@@ -281,38 +281,52 @@ export default function TransactionsScreen() {
               ) : null}
             </View>
           )}
-          renderItem={({ item }) => (
-            <TransactionRow
-              transaction={item}
-              onPress={() =>
-                router.push({
-                  pathname: '/transaction-form',
-                  params: { id: item.id },
-                })
-              }
-              onEdit={() =>
-                router.push({
-                  pathname: '/transaction-form',
-                  params: { id: item.id },
-                })
-              }
-              onDelete={() =>
-                item.installment_group_id
-                  ? // Parcela: a tela de edição pergunta se é só esta, esta e as seguintes ou todas
-                    router.push({
-                      pathname: '/transaction-form',
-                      params: { id: item.id },
-                    })
-                  : deleteTransactionMutation.mutate(item.id, {
-                  onError: (err: any) =>
-                    Alert.alert(
-                      'Não foi possível excluir',
-                      err?.message ?? 'Não foi possível excluir a transação.'
-                    ),
-                })
-              }
-            />
-          )}
+          renderItem={({ item: entry }) => {
+            if (entry.kind === 'payment') {
+              // Sem deslizar para excluir: desfazer o pagamento fica só na tela da fatura.
+              return (
+                <CardPaymentRow
+                  payment={entry.payment}
+                  onPress={() =>
+                    openInvoice(entry.payment.card_id, entry.payment.invoice_month)
+                  }
+                />
+              );
+            }
+            const item = entry.tx;
+            return (
+              <TransactionRow
+                transaction={item}
+                onPress={() =>
+                  router.push({
+                    pathname: '/transaction-form',
+                    params: { id: item.id },
+                  })
+                }
+                onEdit={() =>
+                  router.push({
+                    pathname: '/transaction-form',
+                    params: { id: item.id },
+                  })
+                }
+                onDelete={() =>
+                  item.installment_group_id
+                    ? // Parcela: a tela de edição pergunta se é só esta, esta e as seguintes ou todas
+                      router.push({
+                        pathname: '/transaction-form',
+                        params: { id: item.id },
+                      })
+                    : deleteTransactionMutation.mutate(item.id, {
+                        onError: (err: any) =>
+                          Alert.alert(
+                            'Não foi possível excluir',
+                            err?.message ?? 'Não foi possível excluir a transação.'
+                          ),
+                      })
+                }
+              />
+            );
+          }}
         />
       )}
     </View>
@@ -389,16 +403,18 @@ export default function TransactionsScreen() {
                     { color: '#E6DEFF', marginTop: 4 },
                   ]}
                 >
-                  {transactions.length} lançamento(s) em {sections.length} dia(s)
+                  {transactions.length + payments.length} lançamento(s) em{' '}
+                  {sections.length} dia(s)
                 </Text>
-                {monthTotals.cardCents > 0 ? (
+                {monthTotals.cardCents > 0 || monthTotals.paymentsCents > 0 ? (
                   <Text
                     style={[
                       theme.typography.caption,
                       { color: '#E6DEFF', marginTop: 4 },
                     ]}
                   >
-                    Saldo da conta: não inclui as compras no cartão.
+                    Saldo da conta: não inclui as compras no cartão e desconta
+                    as faturas pagas.
                   </Text>
                 ) : null}
               </ClayCard>
@@ -468,6 +484,17 @@ export default function TransactionsScreen() {
                   >
                     Inclui {formatCentsToBRL(monthTotals.cardCents)} no cartão,
                     que só sai da conta quando a fatura for paga.
+                  </Text>
+                ) : null}
+                {monthTotals.paymentsCents > 0 ? (
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: theme.colors.textSecondary, marginTop: 8 },
+                    ]}
+                  >
+                    Faturas pagas: {formatCentsToBRL(monthTotals.paymentsCents)}
+                    . Já descontadas do saldo e não contam como despesa.
                   </Text>
                 ) : null}
 

@@ -48,6 +48,11 @@ export interface CardPayment {
   created_at: string;
 }
 
+/** Pagamento de fatura com o nome do cartão, para a lista de Transações. */
+export interface CardPaymentWithCard extends CardPayment {
+  card_name: string;
+}
+
 export type CardInvoiceStatus = 'empty' | 'open' | 'closed' | 'paid';
 
 /** Fatura calculada de um cartão para um mês de referência (mês em que ela fecha). */

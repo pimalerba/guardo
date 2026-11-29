@@ -41,6 +41,7 @@ export const queryKeys = {
     purchaseLock: (transactionId: string) =>
       ['cards', 'purchaseLock', transactionId] as const,
     openCents: (cardId: string) => ['cards', 'openCents', cardId] as const,
+    payments: (month: string) => ['cards', 'payments', month] as const,
     installmentGroup: (groupId: string) =>
       ['cards', 'installmentGroup', groupId] as const,
   },
