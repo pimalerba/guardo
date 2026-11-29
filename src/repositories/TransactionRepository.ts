@@ -5,7 +5,12 @@ import {
   TransactionWithCategory,
 } from '@/types';
 import { getMonthDateRange } from '@/utils/date';
+import { getInvoiceMonth } from '@/utils/invoice';
 import { generateId } from '@/utils/uuid';
+import {
+  isInvoiceFullyPaid,
+  PAID_INVOICE_LOCK_MESSAGE,
+} from './CardInvoiceRepository';
 
 export interface TransactionFilters {
   month?: string; // yyyy-MM
@@ -37,6 +42,19 @@ export interface ITransactionRepository {
   create(input: CreateTransactionInput): Promise<Transaction>;
   update(input: UpdateTransactionInput): Promise<Transaction>;
   delete(id: string): Promise<void>;
+}
+
+/** Mês de referência da fatura em que a compra de cartão está, ou null se o cartão não existe. */
+async function getPurchaseInvoiceMonth(
+  db: Awaited<ReturnType<typeof getDatabase>>,
+  tx: Transaction
+): Promise<string | null> {
+  if (!tx.card_id) return null;
+  const card = await db.getFirstAsync<{ closing_day: number }>(
+    `SELECT closing_day FROM credit_cards WHERE id = ?;`,
+    [tx.card_id]
+  );
+  return card ? getInvoiceMonth(card, tx.date) : null;
 }
 
 async function assertCardAcceptsPurchases(
@@ -195,6 +213,22 @@ export const TransactionRepository: ITransactionRepository = {
       }
       nextCardId = null;
     }
+    // Compra em fatura já totalmente paga: valor, data e cartão ficam travados
+    // (a regra completa de edição é da etapa 5).
+    if (existing.card_id && existing.type === 'expense') {
+      const lockedMonth = await getPurchaseInvoiceMonth(db, existing);
+      if (lockedMonth && (await isInvoiceFullyPaid(db, existing.card_id, lockedMonth))) {
+        const changed =
+          nextCardId !== existing.card_id ||
+          input.date !== existing.date ||
+          cents !== existing.amount_cents ||
+          input.type !== existing.type;
+        if (changed) {
+          throw new Error(PAID_INVOICE_LOCK_MESSAGE);
+        }
+      }
+    }
+
     if (nextCardId) {
       if (existing.recurring_rule_id) {
         throw new Error('Transações recorrentes não podem ser feitas no cartão.');
@@ -231,6 +265,16 @@ export const TransactionRepository: ITransactionRepository = {
 
   async delete(id: string): Promise<void> {
     const db = await getDatabase();
+    const existing = await db.getFirstAsync<Transaction>(
+      `SELECT * FROM transactions WHERE id = ?;`,
+      [id]
+    );
+    if (existing?.card_id && existing.type === 'expense') {
+      const month = await getPurchaseInvoiceMonth(db, existing);
+      if (month && (await isInvoiceFullyPaid(db, existing.card_id, month))) {
+        throw new Error(PAID_INVOICE_LOCK_MESSAGE);
+      }
+    }
     await db.runAsync(`DELETE FROM transactions WHERE id = ?;`, [id]);
   },
 };

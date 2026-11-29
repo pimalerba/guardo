@@ -131,7 +131,9 @@ export default function ReportsScreen() {
           <View style={styles.subBalanceRow}>
             <Text style={[theme.typography.caption, { color: '#E6DEFF' }]}>
               Saldo líquido do mês: {formatCentsToBRL(summary.balance_cents)}
-              {summary.card_expense_cents > 0 ? ' (sem compras no cartão)' : ''}
+              {summary.card_expense_cents > 0 || summary.card_payments_cents > 0
+                ? ' (sem compras no cartão, com faturas pagas)'
+                : ''}
             </Text>
             <View style={styles.savedInline}>
               <PiggyBank size={13} color="#E6DEFF" />
@@ -221,6 +223,19 @@ export default function ReportsScreen() {
             As despesas incluem {formatCentsToBRL(summary.card_expense_cents)} no
             cartão, contadas pela data da compra. Esse valor só sai da conta
             quando a fatura for paga.
+          </Text>
+        ) : null}
+        {summary.card_payments_cents > 0 ? (
+          <Text
+            style={[
+              theme.typography.caption,
+              styles.cardNote,
+              { color: theme.colors.textSecondary },
+            ]}
+          >
+            Faturas pagas no mês: {formatCentsToBRL(summary.card_payments_cents)}.
+            Esse valor já foi descontado do saldo da conta e não é uma nova
+            despesa.
           </Text>
         ) : null}
 

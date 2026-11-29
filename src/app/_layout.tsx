@@ -299,6 +299,10 @@ function RootLayoutInner() {
                 options={formSheetOptions}
               />
               <Stack.Screen
+                name="card-payment-form"
+                options={formSheetOptions}
+              />
+              <Stack.Screen
                 name="goal-detail"
                 options={{
                   animation: 'slide_from_right',

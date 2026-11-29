@@ -161,6 +161,29 @@ export function createCardFormSchema(takenNames: string[] = []) {
   });
 }
 
+/** Formulário de pagamento de fatura; o valor não pode passar do saldo a pagar. */
+export function createCardPaymentFormSchema(toPayCents: number) {
+  return z.object({
+    amount_cents: z
+      .number({
+        required_error: 'Informe o valor do pagamento.',
+        invalid_type_error: 'Informe o valor do pagamento.',
+      })
+      .int('O valor deve ter no máximo 2 casas decimais.')
+      .positive('O valor deve ser maior que R$ 0,00.')
+      .refine((value) => value <= toPayCents, {
+        message: 'O valor é maior que o saldo a pagar da fatura.',
+      }),
+    paid_date: z
+      .string({ required_error: 'Informe a data do pagamento.' })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato AAAA-MM-DD.'),
+  });
+}
+
+export type CardPaymentFormData = z.infer<
+  ReturnType<typeof createCardPaymentFormSchema>
+>;
+
 export const cardFormSchema = createCardFormSchema();
 
 export type CardFormData = z.infer<typeof cardFormSchema>;

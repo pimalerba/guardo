@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -13,6 +14,7 @@ import {
   ArrowDownCircle,
   ArrowRight,
   ArrowUpCircle,
+  CreditCard as CreditCardIcon,
   PiggyBank,
   Plus,
   Sparkles,
@@ -27,6 +29,7 @@ import {
   useOnboardingStatus,
   useRecurringRules,
   useTransactions,
+  useUpcomingCardInvoices,
   useWindowClass,
 } from '@/hooks';
 import { useUIStore } from '@/store/useUIStore';
@@ -46,6 +49,7 @@ import {
 import { DynamicIcon } from '@/utils/icons';
 import { TransactionType } from '@/types';
 import { formatDateShortPtBR, getTodayISO } from '@/utils/date';
+import { formatInvoiceMonthLabel } from '@/utils/invoice';
 import { computeOccurrences, formatYMD, parseYMD } from '@/utils/recurring';
 
 export default function HomeScreen() {
@@ -72,6 +76,7 @@ export default function HomeScreen() {
   });
   const { data: goals = [] } = useGoals();
   const { data: recurringRules = [] } = useRecurringRules();
+  const { data: upcomingInvoices = [] } = useUpcomingCardInvoices();
   const deleteTransactionMutation = useDeleteTransaction();
 
   const upcomingBills = useMemo(() => {
@@ -94,7 +99,24 @@ export default function HomeScreen() {
       category_name: string;
       category_icon: string;
       category_color: string;
+      /** Preenchido quando o item é a fatura de um cartão (e não uma regra recorrente). */
+      invoice?: { cardId: string; invoiceMonth: string };
     }[] = [];
+
+    // Faturas de cartão com valor a pagar que vencem nos próximos 30 dias
+    for (const inv of upcomingInvoices) {
+      items.push({
+        ruleId: `invoice_${inv.card_id}_${inv.invoice_month}`,
+        date: inv.due_date,
+        type: 'expense',
+        amount_cents: inv.to_pay_cents,
+        description: `Fatura ${inv.card_name}`,
+        category_name: `Fatura de ${formatInvoiceMonthLabel(inv.invoice_month)}`,
+        category_icon: 'CreditCard',
+        category_color: '#7A5CE0',
+        invoice: { cardId: inv.card_id, invoiceMonth: inv.invoice_month },
+      });
+    }
 
     for (const rule of activeRules) {
       const dates = computeOccurrences(rule, today, in30Days);
@@ -114,7 +136,7 @@ export default function HomeScreen() {
 
     items.sort((a, b) => a.date.localeCompare(b.date));
     return items.slice(0, 5);
-  }, [recurringRules]);
+  }, [recurringRules, upcomingInvoices]);
 
   const totalBudgetLimit = budgets.reduce((acc, b) => acc + b.limit_cents, 0);
   const totalBudgetSpent = budgets.reduce((acc, b) => acc + b.spent_cents, 0);
@@ -251,8 +273,19 @@ export default function HomeScreen() {
         >
           As despesas do mês incluem{' '}
           {formatCentsToBRL(summary?.card_expense_cents ?? 0)} no cartão, que
-          só saem da conta quando a fatura for paga. O saldo em conta não
-          desconta esse valor.
+          só saem da conta quando a fatura for paga. O saldo em conta só
+          desconta as faturas já pagas.
+        </Text>
+      ) : null}
+      {(summary?.card_payments_cents ?? 0) > 0 ? (
+        <Text
+          style={[
+            theme.typography.caption,
+            { color: '#E6DEFF', marginTop: 6 },
+          ]}
+        >
+          Faturas pagas no mês: {formatCentsToBRL(summary?.card_payments_cents ?? 0)}
+          , já descontadas do saldo em conta.
         </Text>
       ) : null}
     </ClayCard>
@@ -316,9 +349,31 @@ export default function HomeScreen() {
         <ClayCard radius="xl" style={{ padding: 12 }}>
           {upcomingBills.map((bill, index) => {
             const isIncome = bill.type === 'income';
+            const invoiceTarget = bill.invoice;
             return (
-              <View
+              <Pressable
                 key={`${bill.ruleId}_${bill.date}_${index}`}
+                disabled={!invoiceTarget}
+                onPress={
+                  invoiceTarget
+                    ? () =>
+                        router.push({
+                          pathname: '/(tabs)/more/cards/[id]/invoice',
+                          params: {
+                            id: invoiceTarget.cardId,
+                            month: invoiceTarget.invoiceMonth,
+                          },
+                        } as any)
+                    : undefined
+                }
+                accessibilityRole={invoiceTarget ? 'button' : undefined}
+                accessibilityLabel={
+                  invoiceTarget
+                    ? `${bill.description}, vence em ${formatDateShortPtBR(
+                        bill.date
+                      )}, ${formatCentsToBRL(bill.amount_cents)}. Toque para abrir a fatura.`
+                    : undefined
+                }
                 style={[
                   styles.upcomingRow,
                   index > 0
@@ -337,11 +392,15 @@ export default function HomeScreen() {
                     { backgroundColor: `${bill.category_color}24` },
                   ]}
                 >
-                  <DynamicIcon
-                    name={bill.category_icon}
-                    size={18}
-                    color={bill.category_color}
-                  />
+                  {bill.invoice ? (
+                    <CreditCardIcon size={18} color={bill.category_color} />
+                  ) : (
+                    <DynamicIcon
+                      name={bill.category_icon}
+                      size={18}
+                      color={bill.category_color}
+                    />
+                  )}
                 </View>
 
                 <View style={{ flex: 1, paddingRight: 8 }}>
@@ -364,7 +423,9 @@ export default function HomeScreen() {
                       { color: theme.colors.textSecondary },
                     ]}
                   >
-                    {bill.category_name} • {formatDateShortPtBR(bill.date)}
+                    {bill.category_name} •{' '}
+                    {bill.invoice ? 'vence ' : ''}
+                    {formatDateShortPtBR(bill.date)}
                   </Text>
                 </View>
 
@@ -382,7 +443,7 @@ export default function HomeScreen() {
                   {isIncome ? '+ ' : '- '}
                   {formatCentsToBRL(bill.amount_cents)}
                 </Text>
-              </View>
+              </Pressable>
             );
           })}
         </ClayCard>
@@ -693,7 +754,15 @@ export default function HomeScreen() {
                 params: { id: tx.id },
               })
             }
-            onDelete={() => deleteTransactionMutation.mutate(tx.id)}
+            onDelete={() =>
+              deleteTransactionMutation.mutate(tx.id, {
+                onError: (err: any) =>
+                  Alert.alert(
+                    'Não foi possível excluir',
+                    err?.message ?? 'Não foi possível excluir a transação.'
+                  ),
+              })
+            }
           />
         ))
       )}

@@ -60,7 +60,10 @@ export const BackupRepository: IBackupRepository = {
     const db = await getDatabase();
 
     await runInTransaction(db, async (txn) => {
+      // Pagamentos de fatura pertencem às compras que serão substituídas: se
+      // ficassem, continuariam descontando do saldo (backup de cartões: etapa 7).
       await txn.execAsync(`
+        DELETE FROM card_payments;
         DELETE FROM goal_contributions;
         DELETE FROM goals;
         DELETE FROM budgets;
@@ -174,10 +177,12 @@ export const BackupRepository: IBackupRepository = {
     const db = await getDatabase();
     await runInTransaction(db, async (txn) => {
       await txn.execAsync(`
+        DELETE FROM card_payments;
         DELETE FROM goal_contributions;
         DELETE FROM goals;
         DELETE FROM budgets;
         DELETE FROM transactions;
+        DELETE FROM credit_cards;
         DELETE FROM recurring_rules;
         DELETE FROM categories;
       `);

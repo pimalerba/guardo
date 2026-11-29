@@ -48,6 +48,44 @@ export interface CardPayment {
   created_at: string;
 }
 
+export type CardInvoiceStatus = 'empty' | 'open' | 'closed' | 'paid';
+
+/** Fatura calculada de um cartão para um mês de referência (mês em que ela fecha). */
+export interface CardInvoice {
+  card_id: string;
+  card_name: string;
+  invoice_month: string; // yyyy-MM
+  purchases: TransactionWithCategory[];
+  total_cents: number;
+  paid_cents: number;
+  to_pay_cents: number;
+  closing_date: string; // yyyy-MM-dd
+  due_date: string; // yyyy-MM-dd
+  status: CardInvoiceStatus;
+  payments: CardPayment[];
+}
+
+/** Resumo do cartão para a lista: limite, em aberto e a fatura em destaque. */
+export interface CardOverview {
+  card: CreditCard;
+  open_cents: number;
+  available_cents: number;
+  usage_percent: number;
+  focus_month: string; // yyyy-MM
+  focus_total_cents: number;
+  focus_to_pay_cents: number;
+  focus_due_date: string;
+  focus_status: CardInvoiceStatus;
+}
+
+export interface UpcomingCardInvoice {
+  card_id: string;
+  card_name: string;
+  invoice_month: string;
+  to_pay_cents: number;
+  due_date: string;
+}
+
 export interface TransactionWithCategory extends Transaction {
   /** Nome do cartão quando a compra foi feita no cartão; nulo para lançamentos na conta. */
   card_name?: string | null;
@@ -120,8 +158,10 @@ export interface MonthlySummaryReport {
   total_expense_cents: number;
   /** Parte das despesas do mês que foi no cartão (ainda não saiu da conta). */
   card_expense_cents: number;
+  /** Faturas de cartão pagas no mês (já descontadas do saldo, não são despesa). */
+  card_payments_cents: number;
   net_goal_contributions_cents: number;
-  /** Receitas - despesas da conta (sem as compras no cartão) - cofrinhos do mês. */
+  /** Receitas - despesas da conta (sem compras no cartão) - faturas pagas - cofrinhos do mês. */
   balance_cents: number;
   available_account_cents: number;
   total_saved_in_goals_cents: number;

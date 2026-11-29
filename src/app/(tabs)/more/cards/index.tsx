@@ -19,18 +19,28 @@ import {
   ChevronRight,
   ChevronUp,
   CreditCard as CreditCardIcon,
+  Edit3,
   Plus,
   RotateCcw,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
-import { useCards, useUnarchiveCard, useWindowClass } from '@/hooks';
+import {
+  useCardOverviews,
+  useCards,
+  useUnarchiveCard,
+  useWindowClass,
+} from '@/hooks';
 import {
   ClayButton,
   ClayCard,
   ClayEmptyState,
+  ClayProgressBar,
 } from '@/components/ui';
-import { CreditCard } from '@/types';
+import { CardOverview, CreditCard } from '@/types';
+import { getInvoiceStatusLabel } from '@/utils/cardInvoice';
 import { formatCentsToBRL } from '@/utils/currency';
+import { formatDateShortPtBR } from '@/utils/date';
+import { formatInvoiceMonthLabel } from '@/utils/invoice';
 
 export default function CardsScreen() {
   const theme = useAppTheme();
@@ -41,9 +51,20 @@ export default function CardsScreen() {
   const [showArchived, setShowArchived] = useState(false);
   const { data, isLoading, isError, error, refetch } = useCards();
   const unarchiveMutation = useUnarchiveCard();
+  const { data: overviews = [] } = useCardOverviews();
+  const overviewById = new Map<string, CardOverview>(
+    overviews.map((o) => [o.card.id, o])
+  );
 
   const active = data?.active ?? [];
   const archived = data?.archived ?? [];
+
+  const openInvoice = (card: CreditCard, month?: string) => {
+    router.push({
+      pathname: '/(tabs)/more/cards/[id]/invoice',
+      params: month ? { id: card.id, month } : { id: card.id },
+    } as any);
+  };
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -73,69 +94,115 @@ export default function CardsScreen() {
     }
   };
 
-  const renderCard = (card: CreditCard, isArchived: boolean) => (
-    <ClayCard
-      key={card.id}
-      radius="xl"
-      onPress={() => openForm(card.id)}
-      accessibilityLabel={`Cartão ${card.name}. Toque para editar.`}
-      style={styles.cardItem}
-    >
-      <View style={styles.cardRow}>
-        <View
-          style={[
-            styles.iconBox,
-            {
-              backgroundColor: isArchived
-                ? theme.colors.surface
-                : theme.colors.primaryLight,
-            },
-          ]}
-        >
-          <CreditCardIcon
-            size={24}
-            color={isArchived ? theme.colors.textMuted : theme.colors.primary}
-          />
-        </View>
-        <View style={styles.textCol}>
-          <Text
-            style={[theme.typography.h3, { color: theme.colors.textPrimary }]}
-          >
-            {card.name}
-          </Text>
-          <Text
-            style={[
-              theme.typography.bodySmall,
-              { color: theme.colors.textSecondary },
-            ]}
-          >
-            Limite {formatCentsToBRL(card.limit_cents)}
-          </Text>
-          <Text
-            style={[
-              theme.typography.caption,
-              { color: theme.colors.textSecondary, marginTop: 2 },
-            ]}
-          >
-            Fecha dia {card.closing_day} • Vence dia {card.due_day}
-          </Text>
-        </View>
-        <ChevronRight size={20} color={theme.colors.textMuted} />
-      </View>
+  // O card não é tocável por inteiro: a área de cima abre a fatura e os botões
+  // de baixo são irmãos dela (sem botão dentro de botão).
+  const renderCard = (card: CreditCard, isArchived: boolean) => {
+    const overview = overviewById.get(card.id);
+    const usage = overview?.usage_percent ?? 0;
+    const alertLevel =
+      usage >= 100 ? 'exceeded' : usage >= 80 ? 'warning' : 'normal';
 
-      {isArchived ? (
-        <ClayButton
-          title="Desarquivar"
-          size="sm"
-          variant="secondary"
-          icon={<ArchiveRestore size={16} color={theme.colors.textPrimary} />}
-          onPress={() => handleUnarchive(card)}
-          disabled={unarchiveMutation.isPending}
-          style={styles.unarchiveBtn}
-        />
-      ) : null}
-    </ClayCard>
-  );
+    return (
+      <ClayCard key={card.id} radius="xl" style={styles.cardItem}>
+        <Pressable
+          onPress={() => openInvoice(card, overview?.focus_month)}
+          accessibilityRole="button"
+          accessibilityLabel={`Cartão ${card.name}. Toque para abrir a fatura.`}
+        >
+          <View style={styles.cardRow}>
+            <View
+              style={[
+                styles.iconBox,
+                {
+                  backgroundColor: isArchived
+                    ? theme.colors.surface
+                    : theme.colors.primaryLight,
+                },
+              ]}
+            >
+              <CreditCardIcon
+                size={24}
+                color={isArchived ? theme.colors.textMuted : theme.colors.primary}
+              />
+            </View>
+            <View style={styles.textCol}>
+              <Text
+                style={[theme.typography.h3, { color: theme.colors.textPrimary }]}
+              >
+                {card.name}
+              </Text>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Fecha dia {card.closing_day} • Vence dia {card.due_day}
+              </Text>
+            </View>
+            <ChevronRight size={20} color={theme.colors.textMuted} />
+          </View>
+
+          {overview ? (
+            <View style={styles.overviewBlock}>
+              <ClayProgressBar
+                percentage={usage}
+                alertLevel={alertLevel}
+                height={12}
+                accessibilityLabel={`Limite usado: ${Math.round(usage)}%`}
+              />
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  styles.overviewLine,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                Disponível {formatCentsToBRL(overview.available_cents)} de{' '}
+                {formatCentsToBRL(card.limit_cents)}
+              </Text>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.overviewLine,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Fatura de {formatInvoiceMonthLabel(overview.focus_month)}:{' '}
+                {overview.focus_status === 'empty'
+                  ? 'sem compras'
+                  : `${formatCentsToBRL(overview.focus_to_pay_cents)} a pagar • vence ${formatDateShortPtBR(
+                      overview.focus_due_date
+                    )} • ${getInvoiceStatusLabel(overview.focus_status)}`}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+
+        <View style={styles.cardActions}>
+          <ClayButton
+            title="Editar"
+            size="sm"
+            variant="secondary"
+            icon={<Edit3 size={14} color={theme.colors.primary} />}
+            onPress={() => openForm(card.id)}
+            style={styles.cardActionBtn}
+          />
+          {isArchived ? (
+            <ClayButton
+              title="Desarquivar"
+              size="sm"
+              variant="secondary"
+              icon={<ArchiveRestore size={16} color={theme.colors.textPrimary} />}
+              onPress={() => handleUnarchive(card)}
+              disabled={unarchiveMutation.isPending}
+              style={styles.cardActionBtn}
+            />
+          ) : null}
+        </View>
+      </ClayCard>
+    );
+  };
 
   return (
     <SafeAreaView
@@ -340,8 +407,22 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 8,
   },
-  unarchiveBtn: {
+  overviewBlock: {
+    marginTop: 14,
+  },
+  overviewLine: {
+    marginTop: 6,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     marginTop: 12,
+  },
+  cardActionBtn: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 130,
   },
   archivedSection: {
     marginTop: 6,

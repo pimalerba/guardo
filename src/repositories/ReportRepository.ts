@@ -48,7 +48,15 @@ export const ReportRepository: IReportRepository = {
     );
     const allSavedInGoals = goalRow?.net_saved_cents ?? 0;
 
-    return allIncome - allExpense - allSavedInGoals;
+    // Pagamento de fatura é o momento em que o gasto no cartão sai da conta.
+    // Não é despesa em `transactions`, então não há contagem em dobro.
+    const paymentsRow = await db.getFirstAsync<{ paid_cents: number }>(
+      `SELECT COALESCE(SUM(amount_cents), 0) AS paid_cents
+       FROM card_payments;`
+    );
+    const allCardPayments = paymentsRow?.paid_cents ?? 0;
+
+    return allIncome - allExpense - allSavedInGoals - allCardPayments;
   },
 
   async getMonthlySummary(month: string): Promise<MonthlySummaryReport> {
@@ -84,6 +92,16 @@ export const ReportRepository: IReportRepository = {
       [startDate, endDate]
     );
     const cardExpenseCents = cardExpenseRow?.card_cents ?? 0;
+
+    // Faturas pagas no mês (pela data do pagamento) saem da conta no mês, mas
+    // não são despesa: o gasto já foi contado pela data da compra.
+    const cardPaymentsRow = await db.getFirstAsync<{ paid_cents: number }>(
+      `SELECT COALESCE(SUM(amount_cents), 0) AS paid_cents
+       FROM card_payments
+       WHERE paid_date >= ? AND paid_date <= ?;`,
+      [startDate, endDate]
+    );
+    const cardPaymentsCents = cardPaymentsRow?.paid_cents ?? 0;
 
     const monthGoalRow = await db.getFirstAsync<{ net_cents: number }>(
       `SELECT COALESCE(SUM(amount_cents), 0) AS net_cents
@@ -128,9 +146,13 @@ export const ReportRepository: IReportRepository = {
       total_income_cents: totalIncome,
       total_expense_cents: totalExpense,
       card_expense_cents: cardExpenseCents,
+      card_payments_cents: cardPaymentsCents,
       net_goal_contributions_cents: netGoalMonthCents,
       balance_cents:
-        totalIncome - (totalExpense - cardExpenseCents) - netGoalMonthCents,
+        totalIncome -
+        (totalExpense - cardExpenseCents) -
+        cardPaymentsCents -
+        netGoalMonthCents,
       available_account_cents: availableAccountCents,
       total_saved_in_goals_cents: totalSavedInGoalsCents,
       top_expense_category:

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import {
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -295,7 +296,15 @@ export default function TransactionsScreen() {
                   params: { id: item.id },
                 })
               }
-              onDelete={() => deleteTransactionMutation.mutate(item.id)}
+              onDelete={() =>
+                deleteTransactionMutation.mutate(item.id, {
+                  onError: (err: any) =>
+                    Alert.alert(
+                      'Não foi possível excluir',
+                      err?.message ?? 'Não foi possível excluir a transação.'
+                    ),
+                })
+              }
             />
           )}
         />
