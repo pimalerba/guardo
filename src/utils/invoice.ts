@@ -77,6 +77,31 @@ export function getInvoiceMonth(
   return day < closing ? currentMonth : addMonthsToYearMonth(currentMonth, 1);
 }
 
+export interface InvoicePreview {
+  /** Mês de referência da fatura (AAAA-MM). */
+  invoiceMonth: string;
+  /** Rótulo curto para exibir, ex.: "dez/2026". */
+  label: string;
+}
+
+/**
+ * Prévia da fatura em que uma compra entra, para mostrar no formulário.
+ * Nunca lança erro: devolve `null` quando a data (ainda) não é válida, por
+ * exemplo enquanto o usuário digita.
+ */
+export function getInvoicePreview(
+  card: { closing_day: number } | null | undefined,
+  purchaseDate: string | null | undefined
+): InvoicePreview | null {
+  if (!card || !purchaseDate) return null;
+  try {
+    const invoiceMonth = getInvoiceMonth(card, purchaseDate);
+    return { invoiceMonth, label: formatInvoiceMonthLabel(invoiceMonth) };
+  } catch {
+    return null;
+  }
+}
+
 const SHORT_MONTHS = [
   'jan',
   'fev',

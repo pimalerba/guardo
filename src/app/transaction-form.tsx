@@ -50,8 +50,8 @@ import {
   TransactionFormData,
   transactionFormSchema,
 } from '@/features/schemas';
-import { getTodayISO } from '@/utils/date';
-import { formatInvoiceMonthLabel, getInvoiceMonth } from '@/utils/invoice';
+import { formatDateShortPtBR, getTodayISO } from '@/utils/date';
+import { getInvoicePreview } from '@/utils/invoice';
 import { getWeekdayYMD, parseYMD } from '@/utils/recurring';
 import {
   hapticBudgetExceeded,
@@ -123,16 +123,9 @@ export default function TransactionFormScreen() {
     selectedType === 'expense' && cardOptions.length > 0 && !isRecurringTx;
   const selectedCard = cardOptions.find((c) => c.id === selectedCardId) ?? null;
 
-  const invoiceLabel = useMemo(() => {
-    if (!selectedCard) return null;
-    try {
-      return formatInvoiceMonthLabel(
-        getInvoiceMonth(selectedCard, selectedDate || getTodayISO())
-      );
-    } catch {
-      return null;
-    }
-  }, [selectedCard, selectedDate]);
+  // Recalculado a cada render a partir da data atual do formulário: a conta é
+  // barata e assim a prévia nunca fica presa a um valor antigo.
+  const invoicePreview = getInvoicePreview(selectedCard, selectedDate);
   const txMonth = (selectedDate || getTodayISO()).slice(0, 7);
   const { data: monthBudgets = [] } = useBudgets(txMonth);
 
@@ -570,7 +563,7 @@ export default function TransactionFormScreen() {
                   );
                 })}
               </View>
-              {selectedCard && invoiceLabel ? (
+              {selectedCard && invoicePreview ? (
                 <Text
                   accessibilityLiveRegion="polite"
                   style={[
@@ -579,8 +572,9 @@ export default function TransactionFormScreen() {
                     { color: theme.colors.textSecondary },
                   ]}
                 >
-                  Entra na fatura de {invoiceLabel}. O valor só sai da conta
-                  quando a fatura for paga.
+                  Compra de {formatDateShortPtBR(selectedDate)} entra na fatura
+                  de {invoicePreview.label}. O valor só sai da conta quando a
+                  fatura for paga.
                 </Text>
               ) : null}
             </>
