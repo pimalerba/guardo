@@ -19,6 +19,8 @@ import {
   CreditCard as CreditCardIcon,
   FileText,
   Lock,
+  Minus,
+  Plus,
   Repeat,
   Trash2,
   Wallet,
@@ -30,7 +32,11 @@ import {
   useCardOpenCents,
   useCards,
   useCategories,
+  useCreateInstallments,
+  useDeleteInstallments,
+  useInstallmentGroup,
   usePurchaseLock,
+  useUpdateInstallmentGroup,
   useCreateRecurringWithFirstOccurrence,
   useCreateTransaction,
   useDeleteTransaction,
@@ -58,6 +64,14 @@ import { formatDateShortPtBR, getTodayISO } from '@/utils/date';
 import { checkCardLimit } from '@/utils/cardInvoice';
 import { formatCentsToBRL } from '@/utils/currency';
 import { getInvoicePreview } from '@/utils/invoice';
+import {
+  countScopeTargets,
+  formatInstallmentMark,
+  getInstallmentPreview,
+  InstallmentScopeKind,
+  MAX_INSTALLMENTS,
+  MIN_INSTALLMENTS,
+} from '@/utils/installments';
 import { getWeekdayYMD, parseYMD } from '@/utils/recurring';
 import {
   hapticBudgetExceeded,
@@ -84,11 +98,18 @@ export default function TransactionFormScreen() {
   const createRecurringWithFirstOccurrence =
     useCreateRecurringWithFirstOccurrence();
   const updateRecurringRuleMutation = useUpdateRecurringRule();
+  const createInstallmentsMutation = useCreateInstallments();
+  const updateInstallmentMutation = useUpdateInstallmentGroup();
+  const deleteInstallmentsMutation = useDeleteInstallments();
 
   const [repeatFrequency, setRepeatFrequency] = useState<
     'never' | 'weekly' | 'monthly' | 'yearly'
   >('never');
   const [repeatEndDate, setRepeatEndDate] = useState<string>('');
+  // Parcelamento: número de parcelas ao lançar e modo ao editar ou excluir uma parcela.
+  const [installmentCount, setInstallmentCount] = useState<number>(MIN_INSTALLMENTS);
+  const [installmentScope, setInstallmentScope] =
+    useState<InstallmentScopeKind>('single');
 
   const {
     control,
@@ -128,28 +149,51 @@ export default function TransactionFormScreen() {
   const { data: purchaseLock } = usePurchaseLock(params.id);
   const isLockedPurchase = purchaseLock?.locked === true;
 
+  // Parcela de um parcelamento: o grupo diz quais parcelas estão em fatura paga.
+  const groupId = existingTx?.installment_group_id ?? undefined;
+  const isInstallmentTx = Boolean(groupId);
+  const { data: group } = useInstallmentGroup(groupId);
+  // Valor total, data e cartão só mudam no modo "todas" e sem nenhuma parcela paga.
+  const canEditInstallmentMoney =
+    isInstallmentTx &&
+    installmentScope === 'all' &&
+    Boolean(group) &&
+    group!.complete &&
+    !group!.any_locked;
+
   const isRecurringTx = Boolean(existingTx?.recurring_rule_id);
   const showCardPicker =
     selectedType === 'expense' &&
     cardOptions.length > 0 &&
     !isRecurringTx &&
-    !isLockedPurchase;
+    !isLockedPurchase &&
+    (!isInstallmentTx || canEditInstallmentMoney);
   const selectedCard = cardOptions.find((c) => c.id === selectedCardId) ?? null;
 
   // Aviso (sem bloquear) quando a compra passa do limite disponível do cartão.
+  // Compara o TOTAL da compra com o limite disponível.
   const amountCents = watch('amount_cents') ?? 0;
   const { data: cardOpenCents } = useCardOpenCents(
-    selectedCard?.id,
+    isInstallmentTx ? undefined : selectedCard?.id,
     existingTx?.id
   );
   const limitCheck =
-    selectedCard && cardOpenCents !== undefined
+    selectedCard && cardOpenCents !== undefined && !isInstallmentTx
       ? checkCardLimit(selectedCard.limit_cents, cardOpenCents, amountCents)
       : null;
 
   // Recalculado a cada render a partir da data atual do formulário: a conta é
   // barata e assim a prévia nunca fica presa a um valor antigo.
   const invoicePreview = getInvoicePreview(selectedCard, selectedDate);
+
+  // Prévia do parcelamento: ao lançar (N escolhido) ou ao regerar o grupo (N do grupo).
+  const previewCount = isInstallmentTx
+    ? group?.installments_total ?? 0
+    : installmentCount;
+  const installmentPreview =
+    selectedCard && (!isInstallmentTx || canEditInstallmentMoney)
+      ? getInstallmentPreview(selectedCard, selectedDate, amountCents, previewCount)
+      : null;
   const txMonth = (selectedDate || getTodayISO()).slice(0, 7);
   const { data: monthBudgets = [] } = useBudgets(txMonth);
 
@@ -159,7 +203,10 @@ export default function TransactionFormScreen() {
     updateMutation.isPending ||
     deleteMutation.isPending ||
     createRecurringWithFirstOccurrence.isPending ||
-    updateRecurringRuleMutation.isPending;
+    updateRecurringRuleMutation.isPending ||
+    createInstallmentsMutation.isPending ||
+    updateInstallmentMutation.isPending ||
+    deleteInstallmentsMutation.isPending;
 
   const filteredCategories = useMemo(
     () => allCategories.filter((c) => c.type === selectedType),
@@ -179,12 +226,34 @@ export default function TransactionFormScreen() {
     }
   }, [existingTx, reset]);
 
+  // Ao editar uma parcela, os campos mostram o valor, a data e o cartão do modo escolhido:
+  // "todas" mostra o total da compra e a data original; os demais, a própria parcela.
+  useEffect(() => {
+    if (!existingTx || !existingTx.installment_group_id || !group) return;
+    if (installmentScope === 'all' && group.complete && !group.any_locked) {
+      setValue('amount_cents', group.total_cents);
+      setValue('date', group.first_date ?? existingTx.date);
+      setValue('card_id', group.card_id);
+    } else {
+      setValue('amount_cents', existingTx.amount_cents);
+      setValue('date', existingTx.date);
+      setValue('card_id', existingTx.card_id ?? null);
+    }
+  }, [existingTx, group, installmentScope, setValue]);
+
   // Receita é sempre na conta; compra no cartão não pode se repetir.
   useEffect(() => {
     if (selectedType === 'income' && selectedCardId) {
       setValue('card_id', null);
     }
   }, [selectedType, selectedCardId, setValue]);
+
+  // Parcelamento só existe com cartão: sem cartão (ou com receita), volta para à vista.
+  useEffect(() => {
+    if ((!selectedCardId || selectedType === 'income') && installmentCount !== MIN_INSTALLMENTS) {
+      setInstallmentCount(MIN_INSTALLMENTS);
+    }
+  }, [selectedCardId, selectedType, installmentCount]);
 
   useEffect(() => {
     if (selectedCardId && repeatFrequency !== 'never') {
@@ -228,7 +297,24 @@ export default function TransactionFormScreen() {
         values.amount_cents >=
         matchingBudget.limit_cents;
 
-    if (isEditing && params.id) {
+    if (isEditing && params.id && existingTx?.installment_group_id) {
+      // Parcela: descrição e categoria mudam em qualquer modo; valor total, data e
+      // cartão só no modo "todas" e sem parcela em fatura paga (o grupo é regerado).
+      await updateInstallmentMutation.mutateAsync({
+        transaction_id: params.id,
+        scope: installmentScope,
+        category_id: values.category_id,
+        description: values.description?.trim() || null,
+        money:
+          canEditInstallmentMoney && values.card_id
+            ? {
+                total_cents: values.amount_cents,
+                date: values.date,
+                card_id: values.card_id,
+              }
+            : undefined,
+      });
+    } else if (isEditing && params.id) {
       await updateMutation.mutateAsync({
         id: params.id,
         ...values,
@@ -250,7 +336,17 @@ export default function TransactionFormScreen() {
         });
       }
     } else {
-      if (repeatFrequency === 'never' || values.card_id) {
+      if (values.card_id && installmentCount > MIN_INSTALLMENTS) {
+        // Compra parcelada: o valor digitado é o total; grava todas as parcelas ou nenhuma.
+        await createInstallmentsMutation.mutateAsync({
+          card_id: values.card_id,
+          category_id: values.category_id,
+          description: values.description?.trim() || null,
+          total_cents: values.amount_cents,
+          installments: installmentCount,
+          date: values.date,
+        });
+      } else if (repeatFrequency === 'never' || values.card_id) {
         await createMutation.mutateAsync(values);
       } else {
         const parsedDate = parseYMD(values.date);
@@ -316,8 +412,66 @@ export default function TransactionFormScreen() {
     }
   };
 
+  const scopeLabels: Record<InstallmentScopeKind, string> = {
+    single: 'Só esta parcela',
+    following: 'Esta e as seguintes',
+    all: 'Todas as parcelas',
+  };
+
+  const runDeleteInstallments = async () => {
+    if (!params.id) return;
+    try {
+      const result = await deleteInstallmentsMutation.mutateAsync({
+        transaction_id: params.id,
+        scope: installmentScope,
+      });
+      if (result.skipped > 0) {
+        Alert.alert(
+          'Parcelas excluídas',
+          `${result.deleted} parcela(s) excluída(s). ${result.skipped} ficou(aram) de fora por estar(em) em fatura já paga.`
+        );
+      }
+      router.back();
+    } catch (err: any) {
+      Alert.alert(
+        'Não foi possível excluir',
+        err?.message ?? 'Não foi possível excluir as parcelas.'
+      );
+    }
+  };
+
+  const handleDeleteInstallments = () => {
+    if (!params.id || !existingTx || !group) return;
+    const counts = countScopeTargets(
+      group.parcels,
+      existingTx.installment_no ?? 0,
+      installmentScope
+    );
+    const parts: string[] = [];
+    if (installmentScope === 'single') {
+      parts.push(
+        'Só esta parcela será excluída e o total do parcelamento ficará diferente.'
+      );
+    } else {
+      parts.push(`${counts.deletable} parcela(s) serão excluídas.`);
+      if (counts.skipped > 0) {
+        parts.push(
+          `${counts.skipped} ficará(ão) de fora por estar(em) em fatura já paga.`
+        );
+      }
+    }
+    Alert.alert(`Excluir: ${scopeLabels[installmentScope]}`, parts.join(' '), [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Excluir', style: 'destructive', onPress: runDeleteInstallments },
+    ]);
+  };
+
   const handleDelete = () => {
     if (!params.id) return;
+    if (isInstallmentTx) {
+      handleDeleteInstallments();
+      return;
+    }
     Alert.alert(
       'Excluir transação',
       'Deseja realmente excluir esta transação?',
@@ -472,16 +626,84 @@ export default function TransactionFormScreen() {
             </View>
           ) : null}
 
+          {isInstallmentTx && existingTx ? (
+            <View style={styles.installmentBox}>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  { color: theme.colors.textPrimary, fontFamily: theme.fontFamilies.bold },
+                ]}
+              >
+                Parcela {formatInstallmentMark(existingTx.installment_no, existingTx.installment_total)}
+                {group ? ` • Total da compra ${formatCentsToBRL(group.total_cents)}` : ''}
+              </Text>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  styles.sectionLabel,
+                  { color: theme.colors.textSecondary, marginTop: 10 },
+                ]}
+              >
+                Aplicar a
+              </Text>
+              <View style={styles.scopeGrid}>
+                {(['single', 'following', 'all'] as const).map((scope) => (
+                  <ClayChip
+                    key={scope}
+                    label={scopeLabels[scope]}
+                    selected={installmentScope === scope}
+                    accentColor={theme.colors.primary}
+                    onPress={() => setInstallmentScope(scope)}
+                    style={styles.scopeChip}
+                  />
+                ))}
+              </View>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.cardHint,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {installmentScope !== 'all'
+                  ? 'Neste modo só a descrição e a categoria mudam. Para mudar o valor total, a data da compra ou o cartão, escolha Todas as parcelas.'
+                  : group?.any_locked
+                    ? 'Há parcelas em fatura já paga, então valor, data e cartão não podem mudar. Você pode editar só a descrição e a categoria.'
+                    : group && !group.complete
+                      ? 'Este parcelamento tem parcelas excluídas, então valor, data e cartão não podem ser recalculados. Exclua o que restou e lance a compra de novo.'
+                      : 'O valor total será dividido de novo e as datas e faturas de todas as parcelas serão recalculadas.'}
+              </Text>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.cardHint,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                O número de parcelas não muda na edição. Para mudar, exclua as
+                parcelas e lance a compra de novo.
+              </Text>
+            </View>
+          ) : null}
+
           <Controller
             control={control}
             name="amount_cents"
             render={({ field: { value, onChange } }) => (
               <ClayInput
-                label="Valor (R$)"
+                label={
+                  isInstallmentTx
+                    ? canEditInstallmentMoney
+                      ? 'Valor total da compra (R$)'
+                      : 'Valor da parcela (R$)'
+                    : installmentCount > MIN_INSTALLMENTS
+                      ? 'Valor total da compra (R$)'
+                      : 'Valor (R$)'
+                }
                 isCurrency
                 valueCents={value}
                 onChangeCents={onChange}
-                editable={!isLockedPurchase}
+                editable={isInstallmentTx ? canEditInstallmentMoney : !isLockedPurchase}
                 errorMessage={errors.amount_cents?.message}
               />
             )}
@@ -531,18 +753,48 @@ export default function TransactionFormScreen() {
             </Text>
           ) : null}
 
-          <Controller
-            control={control}
-            name="date"
-            render={({ field: { value, onChange } }) => (
-              <NativeDateField
-                label={Platform.OS === 'ios' ? 'Data' : 'Data (AAAA-MM-DD)'}
-                value={value}
-                onChange={onChange}
-                errorMessage={errors.date?.message}
-              />
-            )}
-          />
+          {isInstallmentTx && !canEditInstallmentMoney ? (
+            <View style={styles.readOnlyDate}>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  styles.sectionLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Data da parcela
+              </Text>
+              <Text
+                style={[
+                  theme.typography.body,
+                  { color: theme.colors.textPrimary, marginLeft: 4 },
+                ]}
+              >
+                {formatDateShortPtBR(selectedDate)}
+              </Text>
+            </View>
+          ) : (
+            <Controller
+              control={control}
+              name="date"
+              render={({ field: { value, onChange } }) => (
+                <NativeDateField
+                  label={
+                    isInstallmentTx || installmentCount > MIN_INSTALLMENTS
+                      ? Platform.OS === 'ios'
+                        ? 'Data da compra'
+                        : 'Data da compra (AAAA-MM-DD)'
+                      : Platform.OS === 'ios'
+                        ? 'Data'
+                        : 'Data (AAAA-MM-DD)'
+                  }
+                  value={value}
+                  onChange={onChange}
+                  errorMessage={errors.date?.message}
+                />
+              )}
+            />
+          )}
 
           <Controller
             control={control}
@@ -573,23 +825,25 @@ export default function TransactionFormScreen() {
                 Pagar com
               </Text>
               <View style={styles.payWithGrid}>
-                <ClayChip
-                  label="Conta"
-                  selected={selectedCardId === null}
-                  accentColor={theme.colors.primary}
-                  icon={
-                    <Wallet
-                      size={16}
-                      color={
-                        selectedCardId === null
-                          ? '#FFFFFF'
-                          : theme.colors.primary
-                      }
-                    />
-                  }
-                  onPress={() => setValue('card_id', null)}
-                  style={styles.payWithChip}
-                />
+                {isInstallmentTx ? null : (
+                  <ClayChip
+                    label="Conta"
+                    selected={selectedCardId === null}
+                    accentColor={theme.colors.primary}
+                    icon={
+                      <Wallet
+                        size={16}
+                        color={
+                          selectedCardId === null
+                            ? '#FFFFFF'
+                            : theme.colors.primary
+                        }
+                      />
+                    }
+                    onPress={() => setValue('card_id', null)}
+                    style={styles.payWithChip}
+                  />
+                )}
                 {cardOptions.map((card) => {
                   const isSelected = selectedCardId === card.id;
                   return (
@@ -610,7 +864,86 @@ export default function TransactionFormScreen() {
                   );
                 })}
               </View>
-              {selectedCard && invoicePreview ? (
+              {!isEditing && selectedCard && selectedType === 'expense' ? (
+                <>
+                  <Text
+                    style={[
+                      theme.typography.bodySmall,
+                      styles.sectionLabel,
+                      { color: theme.colors.textSecondary, marginTop: 8 },
+                    ]}
+                  >
+                    Parcelas
+                  </Text>
+                  <View style={styles.stepperRow}>
+                    <Pressable
+                      onPress={() =>
+                        setInstallmentCount((n) => Math.max(MIN_INSTALLMENTS, n - 1))
+                      }
+                      disabled={installmentCount <= MIN_INSTALLMENTS}
+                      accessibilityRole="button"
+                      accessibilityLabel="Menos uma parcela"
+                      style={[
+                        styles.stepperBtn,
+                        {
+                          backgroundColor: theme.colors.surface,
+                          opacity: installmentCount <= MIN_INSTALLMENTS ? 0.4 : 1,
+                        },
+                      ]}
+                    >
+                      <Minus size={20} color={theme.colors.textPrimary} />
+                    </Pressable>
+                    <View style={styles.stepperValue}>
+                      <Text
+                        maxFontSizeMultiplier={1.8}
+                        accessibilityLiveRegion="polite"
+                        style={[
+                          theme.typography.h3,
+                          {
+                            color: theme.colors.textPrimary,
+                            fontFamily: theme.fontFamilies.extraBold,
+                          },
+                        ]}
+                      >
+                        {installmentCount === MIN_INSTALLMENTS
+                          ? 'À vista'
+                          : `${installmentCount}x`}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() =>
+                        setInstallmentCount((n) => Math.min(MAX_INSTALLMENTS, n + 1))
+                      }
+                      disabled={installmentCount >= MAX_INSTALLMENTS}
+                      accessibilityRole="button"
+                      accessibilityLabel="Mais uma parcela"
+                      style={[
+                        styles.stepperBtn,
+                        {
+                          backgroundColor: theme.colors.surface,
+                          opacity: installmentCount >= MAX_INSTALLMENTS ? 0.4 : 1,
+                        },
+                      ]}
+                    >
+                      <Plus size={20} color={theme.colors.textPrimary} />
+                    </Pressable>
+                  </View>
+                </>
+              ) : null}
+              {installmentPreview ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    theme.typography.caption,
+                    styles.cardHint,
+                    { color: theme.colors.textPrimary },
+                  ]}
+                >
+                  {installmentPreview.summary}. {installmentPreview.invoicesText}{' '}
+                  Cada parcela conta no mês da sua data e o valor só sai da conta
+                  quando a fatura for paga.
+                </Text>
+              ) : selectedCard && invoicePreview && !isInstallmentTx ? (
                 <Text
                   accessibilityLiveRegion="polite"
                   style={[
@@ -635,7 +968,9 @@ export default function TransactionFormScreen() {
                       { color: theme.colors.expenseDark },
                     ]}
                   >
-                    Esta compra passa do limite disponível do cartão (
+                    {installmentCount > MIN_INSTALLMENTS
+                      ? 'O total desta compra parcelada passa do limite disponível do cartão ('
+                      : 'Esta compra passa do limite disponível do cartão ('}
                     {formatCentsToBRL(Math.max(0, limitCheck.availableCents))}{' '}
                     disponível). Você ainda pode lançá-la.
                   </Text>
@@ -745,11 +1080,15 @@ export default function TransactionFormScreen() {
 
           {isEditing && !isLockedPurchase ? (
             <ClayButton
-              title="Excluir Transação"
+              title={
+                isInstallmentTx
+                  ? `Excluir: ${scopeLabels[installmentScope]}`
+                  : 'Excluir Transação'
+              }
               onPress={handleDelete}
               variant="danger"
               icon={<Trash2 size={18} color="#FFFFFF" />}
-              loading={deleteMutation.isPending}
+              loading={deleteMutation.isPending || deleteInstallmentsMutation.isPending}
               disabled={isMutationPending}
               style={{ marginTop: 12 }}
             />
@@ -834,6 +1173,42 @@ const styles = StyleSheet.create({
   cardHint: {
     marginLeft: 4,
     marginBottom: 6,
+  },
+  // Seletor de parcelas: botões grandes de mais e menos e o valor no meio,
+  // sem chips estreitos lado a lado.
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  stepperBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperValue: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  installmentBox: {
+    marginBottom: 14,
+  },
+  scopeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  scopeChip: {
+    flexGrow: 1,
+    flexBasis: '100%',
+  },
+  readOnlyDate: {
+    marginBottom: 14,
   },
   limitWarning: {
     flexDirection: 'row',

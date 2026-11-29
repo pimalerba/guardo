@@ -33,6 +33,7 @@ const ICONS: Record<HowToIconKey, React.ComponentType<any>> = {
   goals: PiggyBank,
   recurring: Repeat,
   cards: CreditCard,
+  installments: CreditCard,
   reports: BarChart3,
   backup: DownloadCloud,
   navigation: Compass,

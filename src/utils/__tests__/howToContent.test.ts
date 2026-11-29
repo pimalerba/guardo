@@ -11,6 +11,7 @@ describe('Conteúdo do "Como usar"', () => {
         'goals',
         'recurring',
         'cards',
+        'installments',
         'reports',
         'backup',
         'navigation',

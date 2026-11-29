@@ -10,6 +10,7 @@ export type HowToIconKey =
   | 'goals'
   | 'recurring'
   | 'cards'
+  | 'installments'
   | 'reports'
   | 'backup'
   | 'navigation';
@@ -93,6 +94,19 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
       'Errou um pagamento? Na fatura, toque em "Desfazer" ao lado dele.',
       'O app avisa quando uma compra passa do limite disponível, sem bloquear. Compras de uma fatura já paga não podem ser alteradas nem excluídas.',
       'As faturas que vencem nos próximos 30 dias aparecem em "Próximas Contas", na tela inicial.',
+    ],
+  },
+  {
+    id: 'installments',
+    icon: 'installments',
+    title: 'Compras parceladas',
+    summary: 'Divida uma compra no cartão em até 24 parcelas, sem juros.',
+    steps: [
+      'Ao lançar uma despesa no cartão, use o seletor "Parcelas". O valor digitado é o total da compra: o app divide em parcelas iguais e os centavos que sobram ficam na primeira.',
+      'A primeira parcela tem a data da compra e as demais caem uma por mês. Cada parcela entra na fatura certa pelo dia de fechamento e conta no orçamento e nos relatórios no mês da sua data.',
+      'O limite do cartão reserva o total da compra desde o início. O dinheiro só sai da conta quando você paga cada fatura.',
+      'Ao abrir uma parcela, escolha se a mudança vale para "Só esta parcela", "Esta e as seguintes" ou "Todas as parcelas". Descrição e categoria mudam em qualquer modo; valor total, data e cartão só em "Todas as parcelas" e apenas se nenhuma parcela estiver em fatura paga.',
+      'O número de parcelas não muda depois: para mudar, exclua as parcelas e lance a compra de novo. Parcelas de fatura já paga não podem ser excluídas.',
     ],
   },
   {

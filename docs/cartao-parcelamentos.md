@@ -62,6 +62,22 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 - Limpar todos os dados (e restaurar um backup) também apaga os pagamentos de fatura, para eles
   não continuarem descontando do saldo. Backup dos cartões: etapa 7.
 
+### Parcelamento (etapa 5)
+- Só existe com cartão; de 2 a 24 parcelas (1 é compra à vista). O valor digitado é o total.
+- Divisão: `floor(total / N)` em todas e a diferença na primeira (a soma é sempre o total).
+- Datas: parcela k = data da compra + (k-1) meses, sempre a partir da data original (31/01 vira
+  28/02 ou 29/02 e a seguinte volta para 31/03). Cada parcela cai na fatura pela regra de
+  fechamento aplicada à data dela.
+- Criação atômica (transação do banco). Limite: o total da compra fica reservado.
+- Orçamento e relatórios: cada parcela conta no mês da sua data, com o valor da parcela. O saldo
+  da conta só muda quando a fatura é paga. A Home esconde parcelas futuras em Últimas Transações.
+- Editar e excluir: modos só esta, esta e as seguintes e todas. Descrição e categoria mudam em
+  qualquer modo (inclusive em parcela paga). Valor total, data e cartão só no modo todas e só se
+  nenhuma parcela estiver em fatura paga (o grupo é regerado, mantendo os mesmos registros).
+  Excluir poupa parcelas de fatura paga e informa quantas ficaram de fora; a própria parcela
+  aberta em fatura paga não pode ser excluída.
+- O número de parcelas não muda na edição: exclua o grupo e lance de novo.
+
 ### Edição e exclusão
 - Parcelas de fatura já paga ficam bloqueadas.
 - Nas demais, três modos: só esta, esta e as futuras, todas.
@@ -87,7 +103,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Concluída |
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
-| 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Pendente |
+| 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Em andamento |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-relatorios` | Pendente |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
 | 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |

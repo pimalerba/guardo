@@ -73,6 +73,8 @@ export default function HomeScreen() {
   const { data: recentTransactions = [] } = useTransactions({
     month: selectedMonth,
     limit: 5,
+    // Parcelas futuras não são "últimas" transações: ainda vão acontecer.
+    hideFutureInstallmentsAfter: getTodayISO(),
   });
   const { data: goals = [] } = useGoals();
   const { data: recurringRules = [] } = useRecurringRules();
@@ -755,7 +757,13 @@ export default function HomeScreen() {
               })
             }
             onDelete={() =>
-              deleteTransactionMutation.mutate(tx.id, {
+              tx.installment_group_id
+                ? // Parcela: a tela de edição pergunta se é só esta, esta e as seguintes ou todas
+                  router.push({
+                    pathname: '/transaction-form',
+                    params: { id: tx.id },
+                  })
+                : deleteTransactionMutation.mutate(tx.id, {
                 onError: (err: any) =>
                   Alert.alert(
                     'Não foi possível excluir',

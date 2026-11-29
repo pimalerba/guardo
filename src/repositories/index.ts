@@ -8,3 +8,4 @@ export * from './RecurringRepository';
 export * from './ExportRepository';
 export * from './CardRepository';
 export * from './CardInvoiceRepository';
+export * from './InstallmentRepository';

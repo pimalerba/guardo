@@ -71,6 +71,8 @@ export interface CardOverview {
   open_cents: number;
   available_cents: number;
   usage_percent: number;
+  /** Parcelas com data futura em faturas ainda não pagas por completo. */
+  committed_installments_cents: number;
   focus_month: string; // yyyy-MM
   focus_total_cents: number;
   focus_to_pay_cents: number;

@@ -18,6 +18,11 @@ export interface TransactionFilters {
   categoryId?: string | null;
   search?: string;
   limit?: number;
+  /**
+   * Esconde parcelas com data depois desta (AAAA-MM-DD). Usado na Home, para
+   * "Últimas Transações" não mostrar parcelas que ainda vão acontecer.
+   */
+  hideFutureInstallmentsAfter?: string;
 }
 
 export interface CreateTransactionInput {
@@ -57,7 +62,7 @@ async function getPurchaseInvoiceMonth(
   return card ? getInvoiceMonth(card, tx.date) : null;
 }
 
-async function assertCardAcceptsPurchases(
+export async function assertCardAcceptsPurchases(
   db: Awaited<ReturnType<typeof getDatabase>>,
   cardId: string
 ): Promise<void> {
@@ -88,6 +93,11 @@ export const TransactionRepository: ITransactionRepository = {
     if (filters.type) {
       conditions.push('t.type = ?');
       params.push(filters.type);
+    }
+
+    if (filters.hideFutureInstallmentsAfter) {
+      conditions.push('NOT (t.installment_group_id IS NOT NULL AND t.date > ?)');
+      params.push(filters.hideFutureInstallmentsAfter);
     }
 
     if (filters.categoryId) {
@@ -213,6 +223,20 @@ export const TransactionRepository: ITransactionRepository = {
       }
       nextCardId = null;
     }
+    // Parcela de um parcelamento: valor, data e cartão só mudam pela edição do
+    // parcelamento (modo todas), para o grupo não ficar inconsistente.
+    if (
+      existing.installment_group_id &&
+      (nextCardId !== existing.card_id ||
+        input.date !== existing.date ||
+        cents !== existing.amount_cents ||
+        input.type !== existing.type)
+    ) {
+      throw new Error(
+        'Para alterar valor, data ou cartão de uma compra parcelada, use a edição do parcelamento no modo Todas as parcelas.'
+      );
+    }
+
     // Compra em fatura já totalmente paga: valor, data e cartão ficam travados
     // (a regra completa de edição é da etapa 5).
     if (existing.card_id && existing.type === 'expense') {

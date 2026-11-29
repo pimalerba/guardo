@@ -297,7 +297,13 @@ export default function TransactionsScreen() {
                 })
               }
               onDelete={() =>
-                deleteTransactionMutation.mutate(item.id, {
+                item.installment_group_id
+                  ? // Parcela: a tela de edição pergunta se é só esta, esta e as seguintes ou todas
+                    router.push({
+                      pathname: '/transaction-form',
+                      params: { id: item.id },
+                    })
+                  : deleteTransactionMutation.mutate(item.id, {
                   onError: (err: any) =>
                     Alert.alert(
                       'Não foi possível excluir',
