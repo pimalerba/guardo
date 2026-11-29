@@ -131,6 +131,7 @@ export default function ReportsScreen() {
           <View style={styles.subBalanceRow}>
             <Text style={[theme.typography.caption, { color: '#E6DEFF' }]}>
               Saldo líquido do mês: {formatCentsToBRL(summary.balance_cents)}
+              {summary.card_expense_cents > 0 ? ' (sem compras no cartão)' : ''}
             </Text>
             <View style={styles.savedInline}>
               <PiggyBank size={13} color="#E6DEFF" />
@@ -208,6 +209,20 @@ export default function ReportsScreen() {
             </Text>
           </ClayCard>
         </View>
+
+        {summary.card_expense_cents > 0 ? (
+          <Text
+            style={[
+              theme.typography.caption,
+              styles.cardNote,
+              { color: theme.colors.textSecondary },
+            ]}
+          >
+            As despesas incluem {formatCentsToBRL(summary.card_expense_cents)} no
+            cartão, contadas pela data da compra. Esse valor só sai da conta
+            quando a fatura for paga.
+          </Text>
+        ) : null}
 
         {summary.top_expense_category ? (
           <ClayCard radius="xl" style={styles.topCatCard}>
@@ -504,6 +519,14 @@ export default function ReportsScreen() {
                 </Text>
               </View>
             </View>
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.textSecondary, marginBottom: 8 },
+              ]}
+            >
+              As despesas incluem compras no cartão, pela data da compra.
+            </Text>
 
             {loadingCashflow ? (
               <ClayLoadingState />
@@ -602,6 +625,10 @@ const styles = StyleSheet.create({
   miniHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  cardNote: {
+    marginHorizontal: 4,
+    marginBottom: 12,
   },
   topCatCard: {
     marginBottom: 14,

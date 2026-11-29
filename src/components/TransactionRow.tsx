@@ -10,7 +10,7 @@ import {
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { Edit3, Repeat, Trash2 } from 'lucide-react-native';
+import { CreditCard, Edit3, Repeat, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
 import { TransactionWithCategory } from '@/types';
 import { formatCentsToBRL } from '@/utils/currency';
@@ -74,9 +74,9 @@ export function TransactionRow({
         transaction.description || ''
       }, ${
         transaction.recurring_rule_id ? 'Transação recorrente, ' : ''
-      }${isIncome ? 'Receita' : 'Despesa'} de ${formatCentsToBRL(
-        transaction.amount_cents
-      )}`}
+      }${transaction.card_name ? `no cartão ${transaction.card_name}, ` : ''}${
+        isIncome ? 'Receita' : 'Despesa'
+      } de ${formatCentsToBRL(transaction.amount_cents)}`}
     >
       <View style={styles.row}>
         <View
@@ -114,16 +114,39 @@ export function TransactionRow({
               </View>
             ) : null}
           </View>
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.8}
-            style={[
-              theme.typography.bodySmall,
-              { color: theme.colors.textSecondary },
-            ]}
-          >
-            {transaction.category_name}
-          </Text>
+          <View style={styles.subtitleRow}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.8}
+              style={[
+                theme.typography.bodySmall,
+                { color: theme.colors.textSecondary, flexShrink: 1 },
+              ]}
+            >
+              {transaction.category_name}
+            </Text>
+            {transaction.card_name ? (
+              <View
+                style={[
+                  styles.cardBadge,
+                  { backgroundColor: theme.colors.primaryLight },
+                ]}
+              >
+                <CreditCard size={11} color={theme.colors.primary} />
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.6}
+                  style={[
+                    theme.typography.caption,
+                    styles.cardBadgeText,
+                    { color: theme.colors.primary },
+                  ]}
+                >
+                  {transaction.card_name}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
 
         <Text
@@ -242,6 +265,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  subtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: 8,
+    rowGap: 2,
+  },
+  cardBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: '100%',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 8,
+    flexShrink: 1,
+  },
+  cardBadgeText: {
+    marginLeft: 4,
+    flexShrink: 1,
   },
   repeatBadge: {
     backgroundColor: 'rgba(122, 90, 248, 0.12)',

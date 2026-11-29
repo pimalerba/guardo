@@ -49,10 +49,10 @@ export function NativeDateField({
 
   const handleDateChange = (nextDate: Date) => {
     if (!nextDate || Number.isNaN(nextDate.getTime())) return;
-    const formatted = format(nextDate, 'yyyy-MM-dd');
-    if (formatted !== value) {
-      onChange(formatted);
-    }
+    // Sempre repassa a data escolhida. Comparar com `value` aqui usava o valor
+    // do último render e podia descartar uma escolha feita antes de o formulário
+    // atualizar; repetir o mesmo valor no formulário é inofensivo.
+    onChange(format(nextDate, 'yyyy-MM-dd'));
   };
 
   return (

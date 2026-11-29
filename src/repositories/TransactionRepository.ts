@@ -39,6 +39,22 @@ export interface ITransactionRepository {
   delete(id: string): Promise<void>;
 }
 
+async function assertCardAcceptsPurchases(
+  db: Awaited<ReturnType<typeof getDatabase>>,
+  cardId: string
+): Promise<void> {
+  const card = await db.getFirstAsync<{ id: string; archived: number }>(
+    `SELECT id, archived FROM credit_cards WHERE id = ?;`,
+    [cardId]
+  );
+  if (!card) {
+    throw new Error('Cartão não encontrado.');
+  }
+  if (card.archived === 1) {
+    throw new Error('Este cartão está arquivado. Desarquive-o para lançar compras.');
+  }
+}
+
 export const TransactionRepository: ITransactionRepository = {
   async list(filters: TransactionFilters = {}): Promise<TransactionWithCategory[]> {
     const db = await getDatabase();
@@ -76,11 +92,13 @@ export const TransactionRepository: ITransactionRepository = {
     return db.getAllAsync<TransactionWithCategory>(
       `SELECT
         t.*,
+        cc.name AS card_name,
         COALESCE(c.name, 'Sem categoria') AS category_name,
         COALESCE(c.icon, 'Tag') AS category_icon,
         COALESCE(c.color, '#6B6385') AS category_color
        FROM transactions t
        LEFT JOIN categories c ON c.id = t.category_id
+       LEFT JOIN credit_cards cc ON cc.id = t.card_id
        ${whereClause}
        ORDER BY t.date DESC, t.created_at DESC
        ${limitClause};`,
@@ -93,11 +111,13 @@ export const TransactionRepository: ITransactionRepository = {
     return db.getFirstAsync<TransactionWithCategory>(
       `SELECT
         t.*,
+        cc.name AS card_name,
         COALESCE(c.name, 'Sem categoria') AS category_name,
         COALESCE(c.icon, 'Tag') AS category_icon,
         COALESCE(c.color, '#6B6385') AS category_color
        FROM transactions t
        LEFT JOIN categories c ON c.id = t.category_id
+       LEFT JOIN credit_cards cc ON cc.id = t.card_id
        WHERE t.id = ?;`,
       [id]
     );
@@ -109,6 +129,13 @@ export const TransactionRepository: ITransactionRepository = {
     const now = new Date().toISOString();
     const cleanDescription = input.description?.trim() || null;
     const cents = Math.trunc(input.amount_cents);
+
+    if (input.card_id) {
+      if (input.type !== 'expense') {
+        throw new Error('Compras no cartão devem ser despesas.');
+      }
+      await assertCardAcceptsPurchases(db, input.card_id);
+    }
 
     await db.runAsync(
       `INSERT INTO transactions (
@@ -150,9 +177,36 @@ export const TransactionRepository: ITransactionRepository = {
     const cleanDescription = input.description?.trim() || null;
     const cents = Math.trunc(input.amount_cents);
 
+    const existing = await db.getFirstAsync<Transaction>(
+      `SELECT * FROM transactions WHERE id = ?;`,
+      [input.id]
+    );
+    if (!existing) {
+      throw new Error('Transação não encontrada.');
+    }
+
+    // `card_id` ausente mantém o valor atual; `null` volta para a conta.
+    // Receita é sempre na conta. A fatura é calculada pela data, então não há nada a regravar.
+    let nextCardId: string | null =
+      input.card_id === undefined ? existing.card_id ?? null : input.card_id;
+    if (input.type === 'income') {
+      if (input.card_id) {
+        throw new Error('Compras no cartão devem ser despesas.');
+      }
+      nextCardId = null;
+    }
+    if (nextCardId) {
+      if (existing.recurring_rule_id) {
+        throw new Error('Transações recorrentes não podem ser feitas no cartão.');
+      }
+      if (nextCardId !== existing.card_id) {
+        await assertCardAcceptsPurchases(db, nextCardId);
+      }
+    }
+
     await db.runAsync(
       `UPDATE transactions
-       SET category_id = ?, type = ?, amount_cents = ?, description = ?, date = ?
+       SET category_id = ?, type = ?, amount_cents = ?, description = ?, date = ?, card_id = ?
        WHERE id = ?;`,
       [
         input.category_id,
@@ -160,6 +214,7 @@ export const TransactionRepository: ITransactionRepository = {
         cents,
         cleanDescription,
         input.date,
+        nextCardId,
         input.id,
       ]
     );

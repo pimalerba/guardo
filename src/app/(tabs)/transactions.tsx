@@ -51,7 +51,9 @@ import { TransactionWithCategory } from '@/types';
 interface DaySection {
   title: string;
   date: string;
+  /** Movimento da conta no dia; compras no cartão ainda não saíram da conta e ficam de fora. */
   totalDayCents: number;
+  hasAccountMovement: boolean;
   data: TransactionWithCategory[];
 }
 
@@ -98,7 +100,8 @@ export default function TransactionsScreen() {
     }
 
     return Array.from(grouped.entries()).map(([date, items]) => {
-      const totalDayCents = items.reduce(
+      const accountItems = items.filter((item) => !item.card_id);
+      const totalDayCents = accountItems.reduce(
         (acc, item) =>
           item.type === 'income'
             ? acc + item.amount_cents
@@ -109,6 +112,7 @@ export default function TransactionsScreen() {
         date,
         title: formatDaySectionHeader(date),
         totalDayCents,
+        hasAccountMovement: accountItems.length > 0,
         data: items,
       };
     });
@@ -117,17 +121,21 @@ export default function TransactionsScreen() {
   const monthTotals = useMemo(() => {
     let incomeCents = 0;
     let expenseCents = 0;
+    let cardCents = 0;
     for (const tx of transactions) {
       if (tx.type === 'income') {
         incomeCents += tx.amount_cents;
       } else {
         expenseCents += tx.amount_cents;
+        if (tx.card_id) cardCents += tx.amount_cents;
       }
     }
     return {
       incomeCents,
       expenseCents,
-      netCents: incomeCents - expenseCents,
+      cardCents,
+      // Compras no cartão contam como despesa, mas não saíram da conta.
+      netCents: incomeCents - (expenseCents - cardCents),
     };
   }, [transactions]);
 
@@ -254,20 +262,22 @@ export default function TransactionsScreen() {
               >
                 {section.title}
               </Text>
-              <Text
-                style={[
-                  theme.typography.caption,
-                  {
-                    color:
-                      section.totalDayCents >= 0
-                        ? theme.colors.incomeDark
-                        : theme.colors.expenseDark,
-                  },
-                ]}
-              >
-                {section.totalDayCents >= 0 ? '+' : ''}
-                {formatCentsToBRL(section.totalDayCents)}
-              </Text>
+              {section.hasAccountMovement ? (
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    {
+                      color:
+                        section.totalDayCents >= 0
+                          ? theme.colors.incomeDark
+                          : theme.colors.expenseDark,
+                    },
+                  ]}
+                >
+                  {section.totalDayCents >= 0 ? '+' : ''}
+                  {formatCentsToBRL(section.totalDayCents)}
+                </Text>
+              ) : null}
             </View>
           )}
           renderItem={({ item }) => (
@@ -366,6 +376,16 @@ export default function TransactionsScreen() {
                 >
                   {transactions.length} lançamento(s) em {sections.length} dia(s)
                 </Text>
+                {monthTotals.cardCents > 0 ? (
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: '#E6DEFF', marginTop: 4 },
+                    ]}
+                  >
+                    Saldo da conta: não inclui as compras no cartão.
+                  </Text>
+                ) : null}
               </ClayCard>
 
               <ClayCard radius="xl" style={styles.summaryBreakdownCard}>
@@ -423,6 +443,18 @@ export default function TransactionsScreen() {
                     - {formatCentsToBRL(monthTotals.expenseCents)}
                   </Text>
                 </View>
+
+                {monthTotals.cardCents > 0 ? (
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: theme.colors.textSecondary, marginTop: 8 },
+                    ]}
+                  >
+                    Inclui {formatCentsToBRL(monthTotals.cardCents)} no cartão,
+                    que só sai da conta quando a fatura for paga.
+                  </Text>
+                ) : null}
 
                 <ClayButton
                   title="Nova Transação"
