@@ -6,3 +6,4 @@ export * from './ReportRepository';
 export * from './BackupRepository';
 export * from './RecurringRepository';
 export * from './ExportRepository';
+export * from './CardRepository';

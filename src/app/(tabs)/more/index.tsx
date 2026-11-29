@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   ChevronRight,
+  CreditCard as CreditCardIcon,
   FolderKanban,
   PiggyBank,
   Repeat,
@@ -15,6 +16,7 @@ import {
 import { useAppTheme } from '@/theme';
 import {
   useAvailableAccountBalance,
+  useCards,
   useGoals,
   useRecurringRules,
   useWindowClass,
@@ -31,6 +33,8 @@ export default function MoreScreen() {
   const { data: goals = [] } = useGoals();
   const { data: recurringRules = [] } = useRecurringRules();
   const { data: availableAccountCents = 0 } = useAvailableAccountBalance();
+  const { data: cardsList } = useCards();
+  const activeCardsCount = cardsList?.active.length ?? 0;
 
   const activeRulesCount = recurringRules.filter((r) => r.is_active === 1).length;
 
@@ -150,6 +154,44 @@ export default function MoreScreen() {
                 ]}
               >
                 {activeRulesCount} regra(s) ativa(s) • Contas fixas e salários
+              </Text>
+            </View>
+            <ChevronRight size={20} color={theme.colors.textMuted} />
+          </View>
+        </ClayCard>
+
+        <ClayCard
+          radius="xl"
+          onPress={() => router.push('/(tabs)/more/cards' as any)}
+          style={styles.menuCard}
+        >
+          <View style={styles.menuRow}>
+            <View
+              style={[
+                styles.iconBox,
+                { backgroundColor: theme.colors.secondaryLight },
+              ]}
+            >
+              <CreditCardIcon size={24} color={theme.colors.secondary} />
+            </View>
+            <View style={styles.textCol}>
+              <Text
+                style={[
+                  theme.typography.h3,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                Cartões
+              </Text>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {activeCardsCount === 0
+                  ? 'Cadastre seus cartões de crédito'
+                  : `${activeCardsCount} cartão(ões) ativo(s) • Limite e datas da fatura`}
               </Text>
             </View>
             <ChevronRight size={20} color={theme.colors.textMuted} />
