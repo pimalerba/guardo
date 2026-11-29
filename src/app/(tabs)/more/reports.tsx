@@ -42,6 +42,10 @@ import { MonthSelector } from '@/components/MonthSelector';
 import { formatCentsToBRL } from '@/utils/currency';
 import { ExportModal } from '@/components/ExportModal';
 import { DynamicIcon } from '@/utils/icons';
+import {
+  CASHFLOW_CHART_CARD_NOTE,
+  CASHFLOW_CHART_PAYMENT_NOTE,
+} from '@/utils/reportTexts';
 
 export default function ReportsScreen() {
   const theme = useAppTheme();
@@ -540,7 +544,7 @@ export default function ReportsScreen() {
                 { color: theme.colors.textSecondary, marginBottom: 8 },
               ]}
             >
-              As despesas incluem compras no cartão, pela data da compra.
+              {CASHFLOW_CHART_CARD_NOTE}
             </Text>
 
             {loadingCashflow ? (
@@ -566,6 +570,14 @@ export default function ReportsScreen() {
                 />
               </View>
             )}
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.textSecondary, marginTop: 8 },
+              ]}
+            >
+              {CASHFLOW_CHART_PAYMENT_NOTE}
+            </Text>
           </ClayCard>
         </View>
       </ScrollView>

@@ -162,7 +162,19 @@ export function countScopeTargets(
   return { total: inScope.length, deletable, skipped: inScope.length - deletable };
 }
 
-/** Marca curta da parcela, ex.: "3/10". */
+/**
+ * Marca da parcela para planilhas CSV, ex.: "3 de 10". O Excel em português
+ * converte "3/10" em data (3 de outubro), então o CSV usa "3 de 10".
+ */
+export function formatInstallmentCsvMark(
+  no?: number | null,
+  total?: number | null
+): string | null {
+  if (!no || !total || total < 2) return null;
+  return `${no} de ${total}`;
+}
+
+/** Marca curta da parcela nas telas e no PDF, ex.: "3/10". */
 export function formatInstallmentMark(no?: number | null, total?: number | null): string | null {
   if (!no || !total || total < 2) return null;
   return `${no}/${total}`;

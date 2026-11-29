@@ -2,6 +2,7 @@ import {
   addMonthsClamped,
   buildInstallmentPlan,
   countScopeTargets,
+  formatInstallmentCsvMark,
   formatInstallmentMark,
   getInstallmentPreview,
   isValidInstallmentCount,
@@ -172,6 +173,15 @@ describe('Prévia do formulário', () => {
     expect(countScopeTargets(parcels, 3, 'following')).toEqual({ total: 2, deletable: 2, skipped: 0 });
     expect(countScopeTargets(parcels, 3, 'all')).toEqual({ total: 4, deletable: 2, skipped: 2 });
     expect(countScopeTargets(parcels, 2, 'following')).toEqual({ total: 3, deletable: 2, skipped: 1 });
+  });
+
+  it('a marca da parcela no CSV usa "3 de 10" (o Excel converteria "3/10" em data)', () => {
+    expect(formatInstallmentCsvMark(3, 10)).toBe('3 de 10');
+    expect(formatInstallmentCsvMark(1, 24)).toBe('1 de 24');
+    expect(formatInstallmentCsvMark(1, 1)).toBeNull();
+    expect(formatInstallmentCsvMark(null, null)).toBeNull();
+    // Telas e PDF continuam com a barra
+    expect(formatInstallmentMark(3, 10)).toBe('3/10');
   });
 
   it('formata a marca da parcela', () => {

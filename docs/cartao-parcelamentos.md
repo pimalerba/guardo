@@ -88,6 +88,20 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   de fatura. Compras no cartão não entram. O pagamento segue fora de orçamento, relatórios,
   gráfico de 6 meses, card de Despesas e Últimas Transações da Home.
 
+### Exportação e gráfico (etapa 6)
+- CSV de transações: as colunas antigas ficam na mesma ordem e Cartão e Parcela ("3/10") entram no
+  fim. O pagamento de fatura é uma linha própria (Tipo "Pagamento de fatura", Descrição "Fatura de
+  nov/2026", data do pagamento, sem categoria), só no tipo Todos e sem categoria escolhida. Não
+  há totais no arquivo, então o pagamento não conta como despesa.
+- Relatório mensal (PDF e CSV): Receitas, Despesas (incluem compras no cartão, pela data da
+  compra), Faturas pagas no mês e Saldo do período = receitas - despesas pagas na conta - faturas
+  pagas. Os cofrinhos continuam fora deste saldo, como antes. Com cartão, o relatório traz uma
+  frase explicando que a compra só sai da conta quando a fatura é paga, a seção "Cartões" (fatura
+  que fecha no mês, limite e comprometido em parcelas futuras) e "Pagamentos de fatura".
+- Sem nenhum cartão no app, o PDF sai idêntico byte a byte ao de antes (conferido por hash).
+- Gráfico de 6 meses: só despesas pela data da compra, com o texto "Pagamento de fatura não é gasto
+  e não entra neste gráfico." abaixo.
+
 ### Edição e exclusão
 - Parcelas de fatura já paga ficam bloqueadas.
 - Nas demais, três modos: só esta, esta e as futuras, todas.
@@ -114,7 +128,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
-| 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-relatorios` | Pendente |
+| 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Em andamento |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
 | 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |
 
@@ -127,8 +141,8 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   R$ 400,00. A etapa 7 precisa guardar e restaurar cartões, compras, parcelas e pagamentos. O teste
   "backup atual (pendência da etapa 7)" em `cardInstallments.test.ts` registra o comportamento de
   hoje e deve ser trocado junto com a correção.
-- **Exportação CSV e PDF sem a marca de parcela:** cada parcela sai como uma despesa comum, sem a
-  marca 3/10 e sem o nome do cartão. Ajustar na etapa 6.
+- ~~**Exportação CSV e PDF sem a marca de parcela**~~ Resolvido na etapa 6: o CSV ganhou as
+  colunas Cartão e Parcela e o PDF mostra o cartão e a marca na lista de transações.
 - **Cards de Despesas do mês atual incluem parcelas com data ainda futura:** no mês corrente, o
   resumo, o orçamento e os cards de Despesas da Home e dos Relatórios já contam parcelas com data
   depois de hoje dentro do mês (regra "cada parcela conta no mês da sua data"). Decisão a rever
@@ -143,16 +157,16 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   até ser paga (`CardInvoiceRepository.listUpcoming` e a Home).
 - **Texto da fatura cortado em Próximas Contas:** na Home, a linha da fatura mostra "venc…" por
   falta de espaço. Deixar quebrar em duas linhas ou encurtar (`index.tsx`, seção de próximas contas).
-- **Exportação CSV e PDF sem os pagamentos de fatura (etapa 6):** os pagamentos aparecem na lista
-  de Transações, mas não saem na exportação. Incluir como linha própria, sem contar como despesa.
-- **Gráfico de 6 meses sem pagamentos de fatura (etapa 6):** o gráfico de Receitas vs. Despesas
-  mostra as despesas pela data da compra e não mostra os pagamentos de fatura. Decidir como exibir.
+- ~~**Exportação CSV e PDF sem os pagamentos de fatura**~~ Resolvido na etapa 6: os pagamentos
+  saem como linhas próprias no CSV e numa seção do PDF, sem contar como despesa.
+- ~~**Gráfico de 6 meses sem pagamentos de fatura**~~ Resolvido na etapa 6: o gráfico continua só
+  com despesas pela data da compra, com um texto dizendo que pagamento de fatura não é gasto.
 - **Limpar dados e importação de backup (revisar na etapa 7):** na etapa 4, `clearAllData` passou a
   apagar também `card_payments` e `credit_cards`, e a importação passou a apagar `card_payments`,
   para que pagamentos não continuem descontando do saldo. A etapa 7 deve revisar isso junto com o
   backup versão 3, que vai guardar e restaurar cartões, compras e pagamentos.
-- **Exportação CSV e PDF (saldo):** continuam contando as compras no cartão como despesa e
-  descontando do saldo do PDF mensal, e ignoram os pagamentos de fatura. Ajustar na etapa 6.
+- ~~**Exportação CSV e PDF (saldo)**~~ Resolvido na etapa 6: o saldo do PDF só desconta as
+  despesas pagas na conta e as faturas pagas no mês.
 - ~~**Botão aninhado na lista de cartões**~~ Resolvido na etapa 4: a área de cima do card abre a
   fatura e os botões Editar e Desarquivar ficam ao lado, não dentro dela.
 

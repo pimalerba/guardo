@@ -1,5 +1,13 @@
 import { formatCentsToBRL } from './currency';
-import { formatDateIsoToPtBR, MonthlyReportExportData, TransactionExportRow } from './exportCsv';
+import {
+  CARD_BALANCE_EXPLANATION,
+  formatDateIsoToPtBR,
+  hasCardActivityInMonth,
+  MonthlyReportExportData,
+  TransactionExportRow,
+} from './exportCsv';
+import { formatInstallmentMark } from './installments';
+import { formatInvoiceMonthLabel } from './invoice';
 
 /**
  * Escapa caracteres especiais para evitar XSS e quebra de marcação HTML.
@@ -96,23 +104,130 @@ export function generateReportHtml(input: PdfReportInput): string {
     )
     .join('');
 
+  // A coluna Cartão só aparece quando alguma transação do período é de cartão;
+  // sem cartão, a tabela é a mesma de sempre.
+  const hasCardColumn = transactions.some((t) => Boolean(t.card_name));
+  const cardHeaderCell = hasCardColumn
+    ? '\n            <th style="width: 110px;">Cartão</th>'
+    : '';
+  const hasCardActivity = hasCardActivityInMonth(summary);
+  const cardPayments = summary.cardPayments ?? [];
+  const cards = summary.cards ?? [];
+
   const transactionRows = transactions
     .map((t) => {
       const isIncome = t.type === 'income';
       const typeLabel = isIncome ? 'Receita' : 'Despesa';
       const typeClass = isIncome ? 'color-income' : 'color-expense';
       const sign = isIncome ? '+' : '-';
+      const mark = formatInstallmentMark(t.installment_no, t.installment_total);
+      const cardCell = t.card_name
+        ? `${escapeHtml(t.card_name)}${mark ? ` • ${escapeHtml(mark)}` : ''}`
+        : '-';
 
       return `
       <tr>
         <td>${escapeHtml(formatDateIsoToPtBR(t.date))}</td>
         <td><span class="type-pill ${isIncome ? 'pill-income' : 'pill-expense'}">${typeLabel}</span></td>
         <td>${escapeHtml(t.category_name)}</td>
-        <td>${escapeHtml(t.description || '-')}</td>
+        <td>${escapeHtml(t.description || '-')}</td>${
+          hasCardColumn ? `\n        <td>${cardCell}</td>` : ''
+        }
         <td class="text-right ${typeClass}"><strong>${sign} ${escapeHtml(formatCentsToBRL(t.amount_cents))}</strong></td>
       </tr>
     `;
     })
+    .join('');
+
+  const cardPaymentRows = cardPayments
+    .map(
+      (p) => `
+      <tr>
+        <td>${escapeHtml(formatDateIsoToPtBR(p.paidDate))}</td>
+        <td>${escapeHtml(p.cardName)}</td>
+        <td>${escapeHtml(formatInvoiceMonthLabel(p.invoiceMonth))}</td>
+        <td class="text-right"><strong>- ${escapeHtml(formatCentsToBRL(p.amountCents))}</strong></td>
+      </tr>
+    `
+    )
+    .join('');
+
+  // Trechos que só existem quando o mês tem cartão (sem cartão, a saída é a de sempre).
+  const cardPaymentsKpi = hasCardActivity
+    ? `
+    <div class="kpi-card">
+      <div class="kpi-label">Faturas pagas no mês</div>
+      <p class="kpi-value color-primary">- ${escapeHtml(formatCentsToBRL(summary.cardPaymentsCents ?? 0))}</p>
+    </div>`
+    : '';
+  const cardNote = hasCardActivity
+    ? `
+  <p style="font-size: 10.5px; color: #5C537E; margin: -12px 0 20px 0;">${escapeHtml(CARD_BALANCE_EXPLANATION)}</p>`
+    : '';
+
+  const cardRows = cards
+    .map(
+      (c) => `
+      <tr>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td class="text-right">${escapeHtml(formatCentsToBRL(c.invoiceTotalCents))}</td>
+        <td class="text-right">${escapeHtml(formatCentsToBRL(c.invoicePaidCents))}</td>
+        <td class="text-right">${escapeHtml(formatCentsToBRL(c.invoiceToPayCents))}</td>
+        <td class="text-right">${escapeHtml(formatCentsToBRL(c.limitCents))}</td>
+        <td class="text-right">${escapeHtml(formatCentsToBRL(c.committedInstallmentsCents))}</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  // Seções de cartão (resumo por cartão e pagamentos de fatura), só quando existirem.
+  const cardsBlock =
+    cards.length > 0
+      ? `
+      <div class="section-title">
+        <span>Cartões</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Cartão</th>
+            <th class="text-right">Fatura do mês</th>
+            <th class="text-right">Paga</th>
+            <th class="text-right">A pagar</th>
+            <th class="text-right">Limite</th>
+            <th class="text-right">Em parcelas futuras</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${cardRows}
+        </tbody>
+      </table>
+    `
+      : '';
+  const cardPaymentsBlock =
+    cardPayments.length > 0
+      ? `
+      <div class="section-title">
+        <span>Pagamentos de fatura (${cardPayments.length})</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 75px;">Data</th>
+            <th>Cartão</th>
+            <th>Fatura</th>
+            <th class="text-right" style="width: 100px;">Valor (R$)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${cardPaymentRows}
+        </tbody>
+      </table>
+    `
+      : '';
+  const cardSections = [cardsBlock, cardPaymentsBlock]
+    .filter((block) => block !== '')
+    .map((block) => `${block}\n\n  `)
     .join('');
 
   return `<!DOCTYPE html>
@@ -296,12 +411,12 @@ export function generateReportHtml(input: PdfReportInput): string {
     <div class="kpi-card">
       <div class="kpi-label">Total de Despesas</div>
       <p class="kpi-value color-expense">- ${escapeHtml(formatCentsToBRL(summary.totalExpenseCents))}</p>
-    </div>
+    </div>${cardPaymentsKpi}
     <div class="kpi-card">
       <div class="kpi-label">Saldo do Período</div>
       <p class="kpi-value ${netBalanceClass}">${escapeHtml(formatCentsToBRL(summary.netBalanceCents))}</p>
     </div>
-  </div>
+  </div>${cardNote}
 
   ${
     summary.categories.filter((c) => c.type === 'expense').length > 0
@@ -373,7 +488,7 @@ export function generateReportHtml(input: PdfReportInput): string {
       : ''
   }
 
-  ${
+  ${cardSections}${
     transactions.length > 0
       ? `
       <div class="section-title">
@@ -385,7 +500,7 @@ export function generateReportHtml(input: PdfReportInput): string {
             <th style="width: 75px;">Data</th>
             <th style="width: 65px;">Tipo</th>
             <th style="width: 120px;">Categoria</th>
-            <th>Descrição</th>
+            <th>Descrição</th>${cardHeaderCell}
             <th class="text-right" style="width: 100px;">Valor (R$)</th>
           </tr>
         </thead>
