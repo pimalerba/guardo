@@ -103,12 +103,26 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Concluída |
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
 | 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Concluída |
-| 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Em andamento |
+| 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-relatorios` | Pendente |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |
 | 8 | Ajustes finais e revisão geral | `cartao-8-ajustes` | Pendente |
 
 ## Pendências para depois
+- **ATENÇÃO, etapa 7: o backup transforma parcelas em despesas comuns da conta e muda o saldo na
+  restauração.** O backup atual não guarda `card_id` nem os campos de parcela. Ao restaurar, toda
+  compra no cartão e toda parcela (inclusive as de datas futuras) volta como despesa comum da
+  conta e passa a descontar do saldo. Exemplo verificado em teste: receita de R$ 1.000,00 e compra
+  de R$ 600,00 em 3x dão saldo de R$ 1.000,00; depois de exportar e restaurar, o saldo cai para
+  R$ 400,00. A etapa 7 precisa guardar e restaurar cartões, compras, parcelas e pagamentos. O teste
+  "backup atual (pendência da etapa 7)" em `cardInstallments.test.ts` registra o comportamento de
+  hoje e deve ser trocado junto com a correção.
+- **Exportação CSV e PDF sem a marca de parcela:** cada parcela sai como uma despesa comum, sem a
+  marca 3/10 e sem o nome do cartão. Ajustar na etapa 6.
+- **Cards de Despesas do mês atual incluem parcelas com data ainda futura:** no mês corrente, o
+  resumo, o orçamento e os cards de Despesas da Home e dos Relatórios já contam parcelas com data
+  depois de hoje dentro do mês (regra "cada parcela conta no mês da sua data"). Decisão a rever
+  depois de usar o app.
 - **Idioma do seletor de data no iOS:** o modificador `environment('locale', 'pt-BR')` em
   `NativeDateField.ios.tsx` provavelmente não tem efeito, porque o Swift só reconhece
   identificadores como `pt_BR` (com sublinhado). Confirmado no teste: a data do formulário de
@@ -125,8 +139,8 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
   apagar também `card_payments` e `credit_cards`, e a importação passou a apagar `card_payments`,
   para que pagamentos não continuem descontando do saldo. A etapa 7 deve revisar isso junto com o
   backup versão 3, que vai guardar e restaurar cartões, compras e pagamentos.
-- **Exportação CSV e PDF:** continuam contando as compras no cartão como despesa e descontando
-  do saldo do PDF mensal, e ignoram os pagamentos de fatura. Ajustar na etapa 6.
+- **Exportação CSV e PDF (saldo):** continuam contando as compras no cartão como despesa e
+  descontando do saldo do PDF mensal, e ignoram os pagamentos de fatura. Ajustar na etapa 6.
 - ~~**Botão aninhado na lista de cartões**~~ Resolvido na etapa 4: a área de cima do card abre a
   fatura e os botões Editar e Desarquivar ficam ao lado, não dentro dela.
 
