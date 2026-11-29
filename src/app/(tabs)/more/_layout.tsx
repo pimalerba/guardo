@@ -22,6 +22,7 @@ export default function MoreStackLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="recurring" />
       <Stack.Screen name="cards/index" />
+      <Stack.Screen name="cards/[id]/invoice" />
       <Stack.Screen name="goals" />
       <Stack.Screen name="reports" />
       <Stack.Screen name="settings" />

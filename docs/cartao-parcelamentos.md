@@ -42,6 +42,26 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 - Na lista de Transações, o total do dia e o resumo lateral mostram o movimento da conta, e a
   compra no cartão aparece marcada com o nome do cartão.
 
+### Fatura e pagamento (etapa 4)
+- Estados: sem compras, aberta (antes da data de fechamento), fechada (no dia do fechamento ou
+  depois, com valor a pagar) e paga (nada a pagar).
+- Vencimento: se o dia de vencimento é maior que o de fechamento, vence no mesmo mês em que
+  fecha; senão, no mês seguinte. Dia inexistente usa o último dia do mês.
+- Pagamento (`card_payments`): total ou parcial, vários por fatura, sempre do saldo geral. Recusa
+  valor zero, valor acima do saldo a pagar e fatura sem compras. Pode ser desfeito (apaga a linha).
+  Se o saldo da conta não cobrir, o app avisa mas deixa pagar.
+- Saldo da conta = receitas - despesas da conta - cofrinhos - pagamentos de fatura. O pagamento
+  não é despesa em `transactions` (não entra no orçamento nem nos relatórios de gasto).
+- Saldo líquido do mês também desconta as faturas pagas no mês (pela data do pagamento).
+- Limite disponível = limite - tudo o que está em aberto (faturas ainda não pagas por completo,
+  inclusive futuras). Compra que passa do limite só gera aviso.
+- Compra em fatura totalmente paga: valor, data, cartão e exclusão ficam bloqueados (descrição e
+  categoria podem mudar). Desfazer o pagamento libera.
+- Lista de cartões destaca a fatura fechada mais antiga com valor a pagar; se não houver, a
+  fatura em que uma compra de hoje entraria.
+- Limpar todos os dados (e restaurar um backup) também apaga os pagamentos de fatura, para eles
+  não continuarem descontando do saldo. Backup dos cartões: etapa 7.
+
 ### Edição e exclusão
 - Parcelas de fatura já paga ficam bloqueadas.
 - Nas demais, três modos: só esta, esta e as futuras, todas.
@@ -66,7 +86,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 1 | Esquema, migração 003 e tipos | `cartao-1-esquema` | Concluída |
 | 2 | Cadastro de cartão (CRUD, tela, entrada no menu Mais) | `cartao-2-cadastro` | Concluída |
 | 3 | Compra no cartão e regra de fatura; saldo ignora `card_id` | `cartao-3-compra` | Concluída |
-| 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Pendente |
+| 4 | Fatura e pagamento (tela, `card_payments`, saldo, aviso de limite) | `cartao-4-fatura` | Em andamento |
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Pendente |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-relatorios` | Pendente |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Pendente |

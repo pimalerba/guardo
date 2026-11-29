@@ -5,6 +5,7 @@ import {
   TransactionRepository,
   UpdateTransactionInput,
 } from '@/repositories';
+import { invalidateCardDerived } from './useCardInvoices';
 import { queryKeys } from './queryKeys';
 
 export function useTransactions(filters: TransactionFilters = {}) {
@@ -32,6 +33,7 @@ export function useCreateTransaction() {
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
     },
   });
 }
@@ -46,6 +48,7 @@ export function useUpdateTransaction() {
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
     },
   });
 }
@@ -59,6 +62,7 @@ export function useDeleteTransaction() {
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
     },
   });
 }

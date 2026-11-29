@@ -34,6 +34,13 @@ export const queryKeys = {
     all: ['cards'] as const,
     list: ['cards', 'list'] as const,
     detail: (id: string) => ['cards', 'detail', id] as const,
+    overviews: ['cards', 'overviews'] as const,
+    invoice: (cardId: string, month: string) =>
+      ['cards', 'invoice', cardId, month] as const,
+    upcoming: ['cards', 'upcoming'] as const,
+    purchaseLock: (transactionId: string) =>
+      ['cards', 'purchaseLock', transactionId] as const,
+    openCents: (cardId: string) => ['cards', 'openCents', cardId] as const,
   },
   onboarding: ['onboarding'] as const,
 };

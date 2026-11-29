@@ -13,10 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  AlertTriangle,
   ArrowDownCircle,
   ArrowUpCircle,
   CreditCard as CreditCardIcon,
   FileText,
+  Lock,
   Repeat,
   Trash2,
   Wallet,
@@ -25,8 +27,10 @@ import {
 import { useAppTheme } from '@/theme';
 import {
   useBudgets,
+  useCardOpenCents,
   useCards,
   useCategories,
+  usePurchaseLock,
   useCreateRecurringWithFirstOccurrence,
   useCreateTransaction,
   useDeleteTransaction,
@@ -51,6 +55,8 @@ import {
   transactionFormSchema,
 } from '@/features/schemas';
 import { formatDateShortPtBR, getTodayISO } from '@/utils/date';
+import { checkCardLimit } from '@/utils/cardInvoice';
+import { formatCentsToBRL } from '@/utils/currency';
 import { getInvoicePreview } from '@/utils/invoice';
 import { getWeekdayYMD, parseYMD } from '@/utils/recurring';
 import {
@@ -118,10 +124,28 @@ export default function TransactionFormScreen() {
     return current ? [...active, current] : active;
   }, [cardsList, existingTx?.card_id]);
 
+  // Compra em fatura já totalmente paga: valor, data e cartão ficam travados.
+  const { data: purchaseLock } = usePurchaseLock(params.id);
+  const isLockedPurchase = purchaseLock?.locked === true;
+
   const isRecurringTx = Boolean(existingTx?.recurring_rule_id);
   const showCardPicker =
-    selectedType === 'expense' && cardOptions.length > 0 && !isRecurringTx;
+    selectedType === 'expense' &&
+    cardOptions.length > 0 &&
+    !isRecurringTx &&
+    !isLockedPurchase;
   const selectedCard = cardOptions.find((c) => c.id === selectedCardId) ?? null;
+
+  // Aviso (sem bloquear) quando a compra passa do limite disponível do cartão.
+  const amountCents = watch('amount_cents') ?? 0;
+  const { data: cardOpenCents } = useCardOpenCents(
+    selectedCard?.id,
+    existingTx?.id
+  );
+  const limitCheck =
+    selectedCard && cardOpenCents !== undefined
+      ? checkCardLimit(selectedCard.limit_cents, cardOpenCents, amountCents)
+      : null;
 
   // Recalculado a cada render a partir da data atual do formulário: a conta é
   // barata e assim a prévia nunca fica presa a um valor antigo.
@@ -426,6 +450,28 @@ export default function TransactionFormScreen() {
         </View>
 
         <ClayCard radius="xl" style={styles.formCard}>
+          {isLockedPurchase ? (
+            <View
+              style={[
+                styles.lockBanner,
+                { backgroundColor: theme.colors.primaryLight },
+              ]}
+            >
+              <Lock size={16} color={theme.colors.primary} />
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.lockBannerText,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                Esta compra está em uma fatura já paga: valor, data e cartão não
+                podem ser alterados e a compra não pode ser excluída. Para
+                mudar, desfaça o pagamento da fatura.
+              </Text>
+            </View>
+          ) : null}
+
           <Controller
             control={control}
             name="amount_cents"
@@ -435,6 +481,7 @@ export default function TransactionFormScreen() {
                 isCurrency
                 valueCents={value}
                 onChangeCents={onChange}
+                editable={!isLockedPurchase}
                 errorMessage={errors.amount_cents?.message}
               />
             )}
@@ -577,6 +624,23 @@ export default function TransactionFormScreen() {
                   fatura for paga.
                 </Text>
               ) : null}
+              {limitCheck?.exceeds ? (
+                <View style={styles.limitWarning}>
+                  <AlertTriangle size={16} color={theme.colors.expenseDark} />
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[
+                      theme.typography.caption,
+                      styles.limitWarningText,
+                      { color: theme.colors.expenseDark },
+                    ]}
+                  >
+                    Esta compra passa do limite disponível do cartão (
+                    {formatCentsToBRL(Math.max(0, limitCheck.availableCents))}{' '}
+                    disponível). Você ainda pode lançá-la.
+                  </Text>
+                </View>
+              ) : null}
             </>
           ) : null}
 
@@ -679,7 +743,7 @@ export default function TransactionFormScreen() {
             size="lg"
           />
 
-          {isEditing ? (
+          {isEditing && !isLockedPurchase ? (
             <ClayButton
               title="Excluir Transação"
               onPress={handleDelete}
@@ -770,6 +834,27 @@ const styles = StyleSheet.create({
   cardHint: {
     marginLeft: 4,
     marginBottom: 6,
+  },
+  limitWarning: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginLeft: 4,
+    marginBottom: 6,
+  },
+  limitWarningText: {
+    flex: 1,
+    marginLeft: 6,
+  },
+  lockBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    padding: 12,
+    borderRadius: 14,
+    marginBottom: 14,
+  },
+  lockBannerText: {
+    flex: 1,
+    marginLeft: 8,
   },
   actionsBlock: {
     marginTop: 4,
