@@ -30,8 +30,9 @@
    - Exportação de transações em **CSV formatado para o Excel brasileiro** (separador `;`, vírgula decimal, UTF-8 com BOM e **proteção contra injeção de fórmulas**).
    - Relatório mensal detalhado em **PDF** para impressão ou compartilhamento via `expo-print` e `expo-sharing`.
    - Seletor de períodos (mês atual, mês específico, intervalo personalizado ou tudo) e filtros opcionais por tipo e categoria.
-8. **Backup Manual JSON (Versão 2)**:
+8. **Backup Manual JSON (Versão 3)**:
    - Exportação e importação atômica do banco local em formato JSON estruturado com validação de esquema (`zod`) e integridade referencial.
+   - Inclui cartões de crédito, compras no cartão, parcelas e pagamentos de fatura. Backups das versões 1 e 2 continuam sendo aceitos.
 9. **Modo Escuro Completo (Automático / Claro / Escuro)**:
    - Suporte nativo ao Dark Mode mantendo a identidade tátil claymorphism com contraste rigoroso (WCAG AA).
    - Seletor de aparência em **Mais → Ajustes** persistido localmente e inicialização sem flash visual.

@@ -488,8 +488,8 @@ describe('Parcelamento no cartão', () => {
     });
   });
 
-  describe('backup atual (pendência da etapa 7)', () => {
-    it('restaurar um backup transforma as parcelas em despesas comuns da conta e muda o saldo', async () => {
+  describe('backup versão 3 (etapa 7)', () => {
+    it('restaurar um backup mantém as parcelas no cartão e o saldo igual', async () => {
       const { BackupRepository } = require('../BackupRepository');
       const { validateBackupPayload } = require('@/utils/backup');
 
@@ -501,16 +501,17 @@ describe('Parcelamento no cartão', () => {
       expect(validated.valid).toBe(true);
       await BackupRepository.importBackupData(validated.payload);
 
-      // As três parcelas voltam sem card_id e sem campos de parcela: viram despesas da conta
+      // As três parcelas voltam com cartão, grupo e número da parcela
       const restored = await mockDb.getAllAsync<any>(
-        `SELECT card_id, installment_group_id FROM transactions WHERE type = 'expense';`
+        `SELECT card_id, installment_group_id, installment_no FROM transactions WHERE type = 'expense' ORDER BY installment_no;`
       );
       expect(restored).toHaveLength(3);
-      expect(restored.every((r: any) => r.card_id === null && r.installment_group_id === null)).toBe(
+      expect(restored.every((r: any) => r.card_id === cardId && r.installment_group_id !== null)).toBe(
         true
       );
-      // O saldo cai pelo total de todas as parcelas, inclusive as de datas futuras
-      expect(await ReportRepository.getAvailableAccountBalance()).toBe(100000 - 60000);
+      expect(restored.map((r: any) => r.installment_no)).toEqual([1, 2, 3]);
+      // O saldo continua igual: compras no cartão só descontam quando a fatura é paga
+      expect(await ReportRepository.getAvailableAccountBalance()).toBe(100000);
     });
   });
 

@@ -127,6 +127,7 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
     summary: 'Seus dados ficam só neste aparelho, então guarde uma cópia.',
     steps: [
       'Em Mais, abra "Ajustes, Categorias & Backup" e toque em "Exportar Backup" para salvar um arquivo JSON.',
+      'O arquivo guarda tudo: transações, orçamentos, metas, cartões, faturas, parcelas e pagamentos de fatura. Esses dados continuam só no seu aparelho.',
       'Guarde esse arquivo em um lugar seguro, como seu e-mail ou a nuvem de sua preferência.',
       'Para restaurar, toque em "Importar de Arquivo JSON" e escolha o arquivo salvo.',
     ],

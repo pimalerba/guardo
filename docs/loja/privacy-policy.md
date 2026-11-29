@@ -16,7 +16,7 @@ Our commitment is straightforward: **Guardô is built upon Privacy by Design. We
 ## 1. 100% Local Device Storage
 
 1. **No Account Required:** Guardô does not require registration, login, email address, passwords, or personal identity verification.
-2. **On-Device Database:** All financial records—including transactions, amounts, custom categories, monthly budgets, savings goals, and recurring rules—are stored **exclusively in your device's local memory** using an on-device SQLite database.
+2. **On-Device Database:** All financial records—including transactions, amounts, custom categories, monthly budgets, savings goals, recurring rules, credit cards, installments, and card bill payments—are stored **exclusively in your device's local memory** using an on-device SQLite database.
 3. **No Cloud Servers:** The application does not communicate with external servers, cloud synchronizers, or remote APIs. Guardô operates identically whether your device is connected to the internet or completely offline.
 
 ---
