@@ -159,7 +159,7 @@ Subetapas da etapa 8:
 |---|----------|--------|--------|
 | 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Concluída |
 | 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
-| 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | | Pendente |
+| 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Em andamento |
 | 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | | Pendente |
 | 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
 
@@ -168,8 +168,12 @@ de Próximas Contas; texto cortado na Home; data do seletor em inglês; saldo do
 cofrinhos; relatório de um mês mostra a fatura que fecha.
 
 ## Pendências para depois
-- **Lista de recorrentes sem o cartão (8.3):** a lista não mostra o cartão da regra nem "Pausada"
-  quando o cartão está arquivado.
+- ~~**Lista de recorrentes sem o cartão (8.3)**~~ Feito na 8.3: a lista mostra o selo do cartão e
+  "Pausada: cartão arquivado" (atenuada, ainda editável); o formulário tem "Pagar com" (só
+  despesa, com cartão ativo; receita volta para Conta), os avisos de fatura e de "próximas
+  ocorrências" e o aviso de limite depois de salvar (sem bloquear; regra já existente no mesmo
+  cartão só conta o aumento do valor). Ao salvar uma regra no cartão e ao desarquivar um cartão, o
+  app gera as ocorrências devidas na hora; regras da conta seguem gerando só ao abrir o app.
 - **Formulário de transação (8.4):** ainda esconde "Repetir" quando há cartão e mostra o aviso
   "ficam sempre na conta".
 - **Próximas Contas com despesa em dobro (8.5):** pode mostrar a mesma despesa duas vezes, como

@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   ArrowUpCircle,
   Calendar,
+  CreditCard as CreditCardIcon,
   Edit3,
   FileText,
   Pause,
@@ -27,9 +28,12 @@ import {
   Repeat,
   RotateCcw,
   Trash2,
+  Wallet,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
 import {
+  useCardOpenCents,
+  useCards,
   useCategories,
   useCreateRecurringRule,
   useDeleteRecurringRule,
@@ -58,6 +62,18 @@ import {
 import { formatCentsToBRL } from '@/utils/currency';
 import { formatDateShortPtBR, getTodayISO } from '@/utils/date';
 import { DynamicIcon } from '@/utils/icons';
+import {
+  checkRuleLimit,
+  getRuleCardOptions,
+  getRuleCardState,
+  normalizeRuleCardId,
+  RULE_CARD_CHANGE_NOTE,
+  RULE_CARD_NOTE,
+  RULE_PAUSED_CARD_LABEL,
+  RULE_PAUSED_CARD_NOTE,
+  shouldShowCardChangeNote,
+  shouldShowRuleCardPicker,
+} from '@/utils/recurringCard';
 import {
   getNextOccurrence,
   getWeekdayYMD,
@@ -91,6 +107,7 @@ export default function RecurringScreen() {
     refetch,
   } = useRecurringRules();
   const { data: allCategories = [] } = useCategories();
+  const { data: cardsList } = useCards();
 
   const createMutation = useCreateRecurringRule();
   const updateMutation = useUpdateRecurringRule();
@@ -123,12 +140,33 @@ export default function RecurringScreen() {
       start_date: getTodayISO(),
       end_date: '',
       is_active: 1,
+      card_id: null,
     },
   });
 
   const selectedType = watch('type');
   const selectedCategoryId = watch('category_id');
   const selectedFrequency = watch('frequency');
+  const selectedCardId = watch('card_id') ?? null;
+
+  // Regra em edição (para o cartão atual, o valor salvo e o aviso de mudança de cartão)
+  const editingRule = useMemo(
+    () => rules.find((r) => r.id === editingRuleId) ?? null,
+    [rules, editingRuleId]
+  );
+  // Cartões ativos e, ao editar uma regra de cartão arquivado, esse cartão
+  const cardOptions = useMemo(
+    () => getRuleCardOptions(cardsList, editingRule?.card_id),
+    [cardsList, editingRule?.card_id]
+  );
+  const showCardPicker = shouldShowRuleCardPicker(selectedType, cardOptions);
+  const selectedCard = cardOptions.find((c) => c.id === selectedCardId) ?? null;
+  const showCardChangeNote = shouldShowCardChangeNote(
+    Boolean(editingRule),
+    editingRule?.card_id,
+    selectedType === 'expense' ? selectedCardId : null
+  );
+  const { data: cardOpenCents } = useCardOpenCents(selectedCard?.id);
 
   const filteredCategories = useMemo(
     () => allCategories.filter((c) => c.type === selectedType),
@@ -155,6 +193,7 @@ export default function RecurringScreen() {
       start_date: today,
       end_date: '',
       is_active: 1,
+      card_id: null,
     });
     setModalVisible(true);
   };
@@ -172,6 +211,7 @@ export default function RecurringScreen() {
       start_date: rule.start_date,
       end_date: rule.end_date ?? '',
       is_active: rule.is_active,
+      card_id: rule.type === 'expense' ? rule.card_id ?? null : null,
     });
     setModalVisible(true);
   };
@@ -199,7 +239,25 @@ export default function RecurringScreen() {
         start_date: values.start_date,
         end_date: values.end_date?.trim() || null,
         is_active: values.is_active ?? 1,
+        // Receita é sempre na conta; nulo volta a regra para a conta
+        card_id: normalizeRuleCardId(values.type, values.card_id),
       };
+
+      // Aviso de limite (sem bloquear), calculado antes de salvar: o valor em aberto
+      // ainda não tem as ocorrências geradas por este salvamento.
+      const cardForLimit = cardOptions.find((c) => c.id === payload.card_id) ?? null;
+      const limitCheck =
+        cardForLimit && cardOpenCents !== undefined
+          ? checkRuleLimit({
+              limitCents: cardForLimit.limit_cents,
+              openCents: cardOpenCents,
+              amountCents: values.amount_cents,
+              currentRuleAmountCents:
+                editingRule && editingRule.card_id === cardForLimit.id
+                  ? editingRule.amount_cents
+                  : null,
+            })
+          : null;
 
       if (editingRuleId) {
         await updateMutation.mutateAsync({
@@ -211,6 +269,15 @@ export default function RecurringScreen() {
       }
 
       setModalVisible(false);
+
+      if (limitCheck?.exceeds && cardForLimit) {
+        Alert.alert(
+          'Atenção ao limite do cartão',
+          `A regra foi salva, mas o valor passa do limite disponível do cartão ${cardForLimit.name} (${formatCentsToBRL(
+            Math.max(0, limitCheck.availableCents)
+          )} disponível). As compras continuam sendo lançadas normalmente.`
+        );
+      }
     } catch (err: any) {
       Alert.alert(
         'Erro ao salvar regra',
@@ -386,13 +453,22 @@ export default function RecurringScreen() {
         ) : (
           rules.map((rule) => {
             const isIncome = rule.type === 'income';
-            const isActive = rule.is_active === 1;
+            const cardState = getRuleCardState(rule);
+            const pausedByCard = cardState.pausedByArchivedCard;
+            // Regra de cartão arquivado não gera nada: aparece como pausada
+            const isActive = rule.is_active === 1 && !pausedByCard;
             const nextDate = isActive
               ? getNextOccurrence(rule, getTodayISO())
               : null;
 
             return (
-              <ClayCard key={rule.id} radius="xl" style={styles.ruleCard}>
+              <ClayCard
+                key={rule.id}
+                radius="xl"
+                style={
+                  pausedByCard ? [styles.ruleCard, { opacity: 0.6 }] : styles.ruleCard
+                }
+              >
                 <View style={styles.cardHeaderRow}>
                   <View
                     style={[
@@ -497,15 +573,70 @@ export default function RecurringScreen() {
                         : 'Sem ocorrência futura'}
                     </Text>
                   </View>
+
+                  {cardState.hasCard ? (
+                    <View
+                      accessible
+                      accessibilityLabel={`Cartão ${cardState.cardName ?? ''}`}
+                      style={[
+                        styles.cardTag,
+                        { backgroundColor: theme.colors.primaryLight },
+                      ]}
+                    >
+                      <CreditCardIcon size={14} color={theme.colors.primary} />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          theme.typography.caption,
+                          {
+                            color: theme.colors.textPrimary,
+                            marginLeft: 6,
+                            flexShrink: 1,
+                          },
+                        ]}
+                      >
+                        {cardState.cardName ?? 'Cartão'}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
+
+                {pausedByCard ? (
+                  <View style={styles.pausedBox}>
+                    <View style={styles.pausedLabelRow}>
+                      <Pause size={14} color={theme.colors.textSecondary} />
+                      <Text
+                        style={[
+                          theme.typography.caption,
+                          {
+                            color: theme.colors.textPrimary,
+                            marginLeft: 6,
+                            flexShrink: 1,
+                            fontFamily: theme.fontFamilies.bold,
+                          },
+                        ]}
+                      >
+                        {RULE_PAUSED_CARD_LABEL}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        theme.typography.caption,
+                        { color: theme.colors.textSecondary, marginTop: 2 },
+                      ]}
+                    >
+                      {RULE_PAUSED_CARD_NOTE}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View style={styles.cardActionsRow}>
                   <ClayButton
-                    title={isActive ? 'Pausar' : 'Ativar'}
+                    title={rule.is_active === 1 ? 'Pausar' : 'Ativar'}
                     size="sm"
                     variant="secondary"
                     icon={
-                      isActive ? (
+                      rule.is_active === 1 ? (
                         <Pause size={14} color={theme.colors.textPrimary} />
                       ) : (
                         <Play size={14} color={theme.colors.income} />
@@ -582,7 +713,11 @@ export default function RecurringScreen() {
                   color={selectedType === 'income' ? '#FFFFFF' : theme.colors.income}
                 />
               }
-              onPress={() => setValue('type', 'income')}
+              onPress={() => {
+                setValue('type', 'income');
+                // Receita é sempre na conta
+                setValue('card_id', null);
+              }}
               style={styles.typeChip}
             />
           </View>
@@ -657,6 +792,87 @@ export default function RecurringScreen() {
               />
             )}
           />
+
+          {/* Pagar com: só despesa, e só se houver cartão para oferecer */}
+          {showCardPicker ? (
+            <>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.fieldLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Pagar com
+              </Text>
+              <View style={styles.payWithGrid}>
+                <ClayChip
+                  label="Conta"
+                  selected={selectedCardId === null}
+                  accentColor={theme.colors.primary}
+                  icon={
+                    <Wallet
+                      size={16}
+                      color={selectedCardId === null ? '#FFFFFF' : theme.colors.primary}
+                    />
+                  }
+                  onPress={() => setValue('card_id', null)}
+                  style={styles.payWithChip}
+                />
+                {cardOptions.map((card) => {
+                  const isSelected = selectedCardId === card.id;
+                  return (
+                    <ClayChip
+                      key={card.id}
+                      label={card.archived === 1 ? `${card.name} (arquivado)` : card.name}
+                      selected={isSelected}
+                      accentColor={theme.colors.primary}
+                      icon={
+                        <CreditCardIcon
+                          size={16}
+                          color={isSelected ? '#FFFFFF' : theme.colors.primary}
+                        />
+                      }
+                      onPress={() => setValue('card_id', card.id)}
+                      style={styles.payWithChip}
+                    />
+                  );
+                })}
+              </View>
+              {selectedCard ? (
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    styles.cardHint,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  {RULE_CARD_NOTE}
+                </Text>
+              ) : null}
+              {showCardChangeNote ? (
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    styles.cardHint,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  {RULE_CARD_CHANGE_NOTE}
+                </Text>
+              ) : null}
+            </>
+          ) : showCardChangeNote ? (
+            <Text
+              style={[
+                theme.typography.caption,
+                styles.cardHint,
+                { color: theme.colors.textSecondary },
+              ]}
+            >
+              {RULE_CARD_CHANGE_NOTE}
+            </Text>
+          ) : null}
 
           {/* Frequência */}
           <Text
@@ -881,5 +1097,37 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '30%',
     minWidth: 96,
+  },
+  // Mesma grade do formulário de transação: quebra de linha e rótulo inteiro numa linha.
+  payWithGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  payWithChip: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 140,
+  },
+  cardHint: {
+    marginLeft: 4,
+    marginBottom: 10,
+  },
+  cardTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    maxWidth: '100%',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  pausedBox: {
+    marginTop: 10,
+  },
+  pausedLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });

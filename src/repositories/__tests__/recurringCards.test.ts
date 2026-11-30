@@ -33,6 +33,7 @@ const { RecurringRepository } = require('../RecurringRepository');
 const { BackupRepository } = require('../BackupRepository');
 const { validateBackupPayload } = require('@/utils/backup');
 const { getInvoiceMonth } = require('@/utils/invoice');
+const { checkRuleLimit, getRuleCardState } = require('@/utils/recurringCard');
 
 function wrapSyncDb(syncDb: any): SQLite.SQLiteDatabase {
   const adapter = {
@@ -838,6 +839,140 @@ describe('Recorrentes no cartão', () => {
 
       const txs = await TransactionRepository.list({ month: '2026-10' });
       expect(txs.some((t: any) => t.recurring_rule_id === rule.id && t.card_name === 'Nubank')).toBe(true);
+    });
+  });
+
+  describe('tela da regra (8.3): salvar, lista e edição', () => {
+    /** Mesma sequência do hook useCreateRecurringRule: cria a regra e, se tem cartão, gera já. */
+    async function saveFromScreen(input: any, today: string) {
+      const rule = await RecurringRepository.create(input);
+      if (rule.card_id) await RecurringRepository.generateDue(today);
+      return rule;
+    }
+
+    it('salvar a regra no cartão cria a ocorrência na fatura certa, sem duplicar', async () => {
+      // Fecha dia 20: a ocorrência de 25/10 cai na fatura de novembro
+      const rule = await saveFromScreen(
+        monthlyRule(25, '2026-10-25', { card_id: card.id }),
+        '2026-10-25'
+      );
+      const txs = await cardTxs(rule.id);
+      expect(txs).toHaveLength(1);
+      expect(txs[0].card_id).toBe(card.id);
+      const nov = await CardInvoiceRepository.getInvoice(card.id, '2026-11', '2026-10-25');
+      expect(nov.purchases.map((p: any) => p.recurring_rule_id)).toEqual([rule.id]);
+      const oct = await CardInvoiceRepository.getInvoice(card.id, '2026-10', '2026-10-25');
+      expect(oct.purchases).toHaveLength(0);
+
+      // Abrir o app depois (generateDue de novo) não duplica
+      expect(await RecurringRepository.generateDue('2026-10-25')).toBe(0);
+      expect(await RecurringRepository.generateDue('2026-10-30')).toBe(0);
+      expect(await cardTxs(rule.id)).toHaveLength(1);
+      expect(await ReportRepository.getAvailableAccountBalance()).toBe(account0);
+    });
+
+    it('a primeira ocorrência antes do fechamento cai na fatura do próprio mês', async () => {
+      const rule = await saveFromScreen(
+        monthlyRule(10, '2026-10-10', { card_id: card.id }),
+        '2026-10-12'
+      );
+      const oct = await CardInvoiceRepository.getInvoice(card.id, '2026-10', '2026-10-12');
+      expect(oct.purchases.map((p: any) => p.recurring_rule_id)).toEqual([rule.id]);
+    });
+
+    it('a lista traz o cartão da regra e o estado muda ao arquivar e desarquivar', async () => {
+      const rule = await RecurringRepository.create(monthlyRule(10, '2026-10-10', { card_id: card.id }));
+      const account = await RecurringRepository.create(monthlyRule(11, '2026-10-11', { category_id: 'cat-food' }));
+      const find = async (id: string) =>
+        (await RecurringRepository.list()).find((r: any) => r.id === id);
+
+      expect(getRuleCardState(await find(rule.id))).toEqual({
+        hasCard: true,
+        cardName: 'Nubank',
+        pausedByArchivedCard: false,
+      });
+      expect(getRuleCardState(await find(account.id)).hasCard).toBe(false);
+
+      await CardRepository.archive(card.id);
+      expect(getRuleCardState(await find(rule.id)).pausedByArchivedCard).toBe(true);
+      expect(getRuleCardState(await find(account.id)).pausedByArchivedCard).toBe(false);
+
+      await CardRepository.unarchive(card.id);
+      expect(getRuleCardState(await find(rule.id)).pausedByArchivedCard).toBe(false);
+    });
+
+    it('editar a regra para a conta não altera as ocorrências já geradas', async () => {
+      const rule = await saveFromScreen(
+        monthlyRule(10, '2026-10-10', { card_id: card.id }),
+        '2026-11-30'
+      );
+      await RecurringRepository.generateDue('2026-11-30');
+      const before = await cardTxs(rule.id);
+      expect(before).toHaveLength(2);
+
+      await RecurringRepository.update({
+        id: rule.id,
+        ...monthlyRule(10, '2026-10-10'),
+        card_id: null,
+      });
+      expect(await cardTxs(rule.id)).toEqual(before);
+      const updated = await RecurringRepository.getById(rule.id);
+      expect(updated.card_id).toBeNull();
+
+      await RecurringRepository.generateDue('2027-01-31');
+      const after = await cardTxs(rule.id);
+      expect(after.slice(0, 2)).toEqual(before);
+      expect(after.slice(2).every((t: any) => t.card_id === null)).toBe(true);
+    });
+
+    it('editar sem mexer no cartão (como a tela faz) mantém o cartão, inclusive arquivado', async () => {
+      const rule = await RecurringRepository.create(monthlyRule(10, '2026-10-10', { card_id: card.id }));
+      await CardRepository.archive(card.id);
+      const edited = await RecurringRepository.update({
+        id: rule.id,
+        ...monthlyRule(10, '2026-10-10', { amount_cents: 9999 }),
+        card_id: card.id,
+      });
+      expect(edited.card_id).toBe(card.id);
+      expect(edited.amount_cents).toBe(9999);
+      expect(edited.card_archived).toBe(1);
+    });
+
+    it('o aviso de limite usa o valor em aberto real do cartão', async () => {
+      const small = await CardRepository.create({
+        name: 'Pequeno',
+        limit_cents: 10000,
+        closing_day: 20,
+        due_day: 27,
+      });
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 7000,
+        date: '2026-10-05',
+        card_id: small.id,
+      });
+      const open = await CardInvoiceRepository.getOpenCents(small.id);
+      expect(open).toBe(7000);
+      expect(checkRuleLimit({ limitCents: small.limit_cents, openCents: open, amountCents: 3000 }).exceeds).toBe(false);
+      expect(checkRuleLimit({ limitCents: small.limit_cents, openCents: open, amountCents: 3001 }).exceeds).toBe(true);
+
+      // Depois de salva, a regra já está no em aberto: salvar de novo sem mudar não avisa
+      const rule = await saveFromScreen(
+        monthlyRule(10, '2026-10-10', { card_id: small.id, amount_cents: 3000 }),
+        '2026-10-10'
+      );
+      const openAfter = await CardInvoiceRepository.getOpenCents(small.id);
+      expect(openAfter).toBe(10000);
+      expect(
+        checkRuleLimit({
+          limitCents: small.limit_cents,
+          openCents: openAfter,
+          amountCents: 3000,
+          currentRuleAmountCents: 3000,
+        }).exceeds
+      ).toBe(false);
+      expect(rule.card_id).toBe(small.id);
     });
   });
 
