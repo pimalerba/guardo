@@ -157,8 +157,8 @@ Subetapas da etapa 8:
 
 | # | Subetapa | Branch | Estado |
 |---|----------|--------|--------|
-| 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Em andamento |
-| 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Em andamento |
+| 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Concluída |
+| 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
 | 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | | Pendente |
 | 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | | Pendente |
 | 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
@@ -168,6 +168,12 @@ de Próximas Contas; texto cortado na Home; data do seletor em inglês; saldo do
 cofrinhos; relatório de um mês mostra a fatura que fecha.
 
 ## Pendências para depois
+- **Lista de recorrentes sem o cartão (8.3):** a lista não mostra o cartão da regra nem "Pausada"
+  quando o cartão está arquivado.
+- **Formulário de transação (8.4):** ainda esconde "Repetir" quando há cartão e mostra o aviso
+  "ficam sempre na conta".
+- **Próximas Contas com despesa em dobro (8.5):** pode mostrar a mesma despesa duas vezes, como
+  regra recorrente e como fatura do cartão.
 - **Saldo do PDF não desconta os cofrinhos, mas o saldo líquido do app desconta:** o "Saldo do
   período" do relatório mensal (PDF e CSV) é receitas - despesas pagas na conta - faturas pagas,
   como era antes, sem descontar os aportes nos cofrinhos. O saldo líquido do mês do app também
