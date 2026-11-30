@@ -63,6 +63,7 @@ export function useCreateRecurringWithFirstOccurrence() {
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
     },
   });
 }

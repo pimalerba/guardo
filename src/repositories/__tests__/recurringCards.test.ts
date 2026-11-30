@@ -976,6 +976,326 @@ describe('Recorrentes no cartão', () => {
     });
   });
 
+  describe('formulário de transação (8.4)', () => {
+    /** Mesmo dado que o formulário monta para despesa mensal com repetição. */
+    const formRule = (extra: Record<string, unknown> = {}) => ({
+      category_id: 'cat-fun',
+      type: 'expense' as const,
+      amount_cents: 4990,
+      description: 'Streaming',
+      frequency: 'monthly' as const,
+      day_of_month: 10,
+      weekday: null,
+      start_date: '2026-10-10',
+      end_date: null,
+      is_active: 1,
+      ...extra,
+    });
+
+    /** Mesmo dado que o formulário monta ao editar com "esta e as seguintes". */
+    const futureRuleUpdate = (rule: any, values: { category_id: string; amount_cents: number; description: string }) => ({
+      id: rule.id,
+      category_id: values.category_id,
+      type: 'expense' as const,
+      amount_cents: values.amount_cents,
+      description: values.description,
+      frequency: rule.frequency,
+      day_of_month: rule.day_of_month,
+      weekday: rule.weekday,
+      start_date: rule.start_date,
+      end_date: rule.end_date,
+      is_active: rule.is_active,
+    });
+
+    it('despesa mensal no cartão cria a regra com card_id e a primeira ocorrência na fatura certa', async () => {
+      // Fecha dia 20: 25/10 entra na fatura de novembro; 10/10 na de outubro
+      const { rule, firstTransaction } = await RecurringRepository.createWithFirstOccurrence(
+        formRule({ start_date: '2026-10-25', day_of_month: 25 }),
+        '2026-10-25'
+      );
+      const { rule: early } = await RecurringRepository.createWithFirstOccurrence(
+        formRule({ description: 'Cedo', card_id: card.id }),
+        '2026-10-10'
+      );
+      expect(rule.card_id ?? null).toBeNull(); // sem card_id no formulário a regra é da conta
+
+      const { rule: onCard, firstTransaction: first } = await RecurringRepository.createWithFirstOccurrence(
+        formRule({ start_date: '2026-10-25', day_of_month: 25, description: 'No cartão', card_id: card.id }),
+        '2026-10-25'
+      );
+      expect(onCard.card_id).toBe(card.id);
+      expect(first.card_id).toBe(card.id);
+      expect(first.installment_group_id ?? null).toBeNull();
+      expect(firstTransaction.card_id ?? null).toBeNull();
+
+      const oct = await CardInvoiceRepository.getInvoice(card.id, '2026-10', '2026-10-25');
+      const nov = await CardInvoiceRepository.getInvoice(card.id, '2026-11', '2026-10-25');
+      expect(oct.purchases.map((p: any) => p.recurring_rule_id)).toEqual([early.id]);
+      expect(nov.purchases.map((p: any) => p.recurring_rule_id)).toEqual([onCard.id]);
+      // Só a regra do cartão mexe nas faturas; o saldo da conta só muda pelas da conta
+      expect(await ReportRepository.getAvailableAccountBalance()).toBe(account0 - 4990);
+    });
+
+    it('semanal e anual no cartão também criam a regra com o cartão', async () => {
+      for (const [frequency, extra] of [
+        ['weekly', { weekday: 2, day_of_month: null, start_date: '2026-10-06' }],
+        ['yearly', { day_of_month: 10 }],
+      ] as const) {
+        const { rule, firstTransaction } = await RecurringRepository.createWithFirstOccurrence(
+          formRule({ frequency, card_id: card.id, ...extra }),
+          (extra as any).start_date ?? '2026-10-10'
+        );
+        expect(rule.card_id).toBe(card.id);
+        expect(rule.frequency).toBe(frequency);
+        expect(firstTransaction.card_id).toBe(card.id);
+      }
+    });
+
+    it('compra no cartão sem repetir e sem parcelar continua igual: compra simples, sem regra', async () => {
+      const tx = await TransactionRepository.create({
+        category_id: 'cat-fun',
+        type: 'expense',
+        amount_cents: 7000,
+        description: 'Cinema',
+        date: '2026-10-12',
+        card_id: card.id,
+      });
+      expect(tx.card_id).toBe(card.id);
+      expect(tx.recurring_rule_id ?? null).toBeNull();
+      expect(tx.installment_group_id ?? null).toBeNull();
+      expect(await mockDb.getAllAsync(`SELECT id FROM recurring_rules;`)).toHaveLength(0);
+    });
+
+    it('receita recorrente continua só na conta', async () => {
+      const { rule, firstTransaction } = await RecurringRepository.createWithFirstOccurrence(
+        formRule({ type: 'income', category_id: 'cat-in', description: 'Salário', card_id: null }),
+        '2026-10-10'
+      );
+      expect(rule.card_id ?? null).toBeNull();
+      expect(firstTransaction.card_id ?? null).toBeNull();
+    });
+
+    it('fatura reaberta por uma ocorrência atrasada criada pelo formulário', async () => {
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 10000,
+        date: '2026-10-05',
+        card_id: card.id,
+      });
+      await CardInvoiceRepository.payInvoice({
+        card_id: card.id,
+        invoice_month: '2026-10',
+        amount_cents: 10000,
+        paid_date: '2026-10-27',
+      });
+      expect(
+        (await CardInvoiceRepository.getInvoice(card.id, '2026-10', '2026-10-28')).status
+      ).toBe('paid');
+
+      // Ocorrência com data passada, dentro da fatura de outubro já paga
+      await RecurringRepository.createWithFirstOccurrence(
+        formRule({ card_id: card.id, start_date: '2026-10-12', day_of_month: 12 }),
+        '2026-10-12'
+      );
+      const inv = await CardInvoiceRepository.getInvoice(card.id, '2026-10', '2026-10-28');
+      expect(inv.status).not.toBe('paid');
+      expect(inv.to_pay_cents).toBe(4990);
+      expect(inv.paid_cents).toBe(10000);
+      expect(inv.payments).toHaveLength(1);
+    });
+
+    describe('edição de uma ocorrência no cartão', () => {
+      async function occurrenceOnCard() {
+        const rule = await RecurringRepository.create(formRule({ card_id: card.id }));
+        await RecurringRepository.generateDue('2026-12-31');
+        const txs = await cardTxs(rule.id);
+        return { rule: await RecurringRepository.getById(rule.id), txs };
+      }
+
+      const asForm = (tx: any, extra: Record<string, unknown> = {}) => ({
+        id: tx.id,
+        category_id: tx.category_id,
+        type: tx.type,
+        amount_cents: tx.amount_cents,
+        description: tx.description,
+        date: tx.date,
+        card_id: tx.card_id ?? null,
+        ...extra,
+      });
+
+      it('só esta: descrição e categoria mudam, o cartão e a regra ficam como estão', async () => {
+        const { rule, txs } = await occurrenceOnCard();
+        const updated = await TransactionRepository.update(
+          asForm(txs[1], { description: 'Só este mês', category_id: 'cat-food' })
+        );
+        expect(updated.description).toBe('Só este mês');
+        expect(updated.category_id).toBe('cat-food');
+        expect(updated.card_id).toBe(card.id);
+        expect(updated.recurring_rule_id).toBe(rule.id);
+        expect(updated.installment_group_id ?? null).toBeNull();
+        const after = await RecurringRepository.getById(rule.id);
+        expect(after.description).toBe('Streaming');
+        expect(after.card_id).toBe(card.id);
+        // As outras ocorrências não mudaram
+        const others = await cardTxs(rule.id);
+        expect(others[0].description).toBe('Streaming');
+        expect(others[2].description).toBe('Streaming');
+      });
+
+      it('esta e as seguintes: a regra muda, o card_id dela não, e as próximas saem com o novo texto', async () => {
+        const { rule, txs } = await occurrenceOnCard();
+        expect(txs).toHaveLength(3);
+        // Passos do formulário: atualiza a ocorrência e depois a regra, sem card_id
+        await TransactionRepository.update(
+          asForm(txs[2], { description: 'Streaming Plus', category_id: 'cat-food' })
+        );
+        await RecurringRepository.update(
+          futureRuleUpdate(rule, {
+            category_id: 'cat-food',
+            amount_cents: txs[2].amount_cents,
+            description: 'Streaming Plus',
+          })
+        );
+        const after = await RecurringRepository.getById(rule.id);
+        expect(after.card_id).toBe(card.id);
+        expect(after.card_name).toBe('Nubank');
+        expect(after.description).toBe('Streaming Plus');
+        expect(after.category_id).toBe('cat-food');
+
+        await RecurringRepository.generateDue('2027-02-28');
+        const all = await cardTxs(rule.id);
+        expect(all.map((t: any) => t.description)).toEqual([
+          'Streaming',
+          'Streaming',
+          'Streaming Plus',
+          'Streaming Plus',
+          'Streaming Plus',
+        ]);
+        expect(all.every((t: any) => t.card_id === card.id)).toBe(true);
+        expect(all.every((t: any) => t.installment_group_id === null)).toBe(true);
+      });
+
+      it('o cartão não muda por aqui: nem para outro cartão nem para a conta', async () => {
+        const { txs } = await occurrenceOnCard();
+        const other = await CardRepository.create({
+          name: 'Outro',
+          limit_cents: 100000,
+          closing_day: 5,
+          due_day: 12,
+        });
+        await expect(
+          TransactionRepository.update(asForm(txs[0], { card_id: other.id }))
+        ).rejects.toThrow(/muda pela regra recorrente/);
+        await expect(
+          TransactionRepository.update(asForm(txs[0], { card_id: null }))
+        ).rejects.toThrow(/muda pela regra recorrente/);
+      });
+
+      it('valor e data seguem travados em fatura paga, e descrição e categoria continuam livres', async () => {
+        const { rule, txs } = await occurrenceOnCard();
+        await CardInvoiceRepository.payInvoice({
+          card_id: card.id,
+          invoice_month: '2026-10',
+          amount_cents: 4990,
+          paid_date: '2026-10-27',
+        });
+        await expect(
+          TransactionRepository.update(asForm(txs[0], { amount_cents: 100 }))
+        ).rejects.toThrow(/fatura/i);
+        await expect(
+          TransactionRepository.update(asForm(txs[0], { date: '2026-10-11' }))
+        ).rejects.toThrow(/fatura/i);
+        const ok = await TransactionRepository.update(
+          asForm(txs[0], { description: 'Renomeada', category_id: 'cat-food' })
+        );
+        expect(ok.description).toBe('Renomeada');
+        // As seguintes (fatura de novembro, em aberto) editam tudo
+        const next = await TransactionRepository.update(asForm(txs[1], { amount_cents: 5500 }));
+        expect(next.amount_cents).toBe(5500);
+        expect((await RecurringRepository.getById(rule.id)).card_id).toBe(card.id);
+      });
+
+      it('regra da conta continua como antes: edita, "esta e as seguintes" não põe cartão', async () => {
+        const rule = await RecurringRepository.create(formRule({ category_id: 'cat-food' }));
+        await RecurringRepository.generateDue('2026-12-31');
+        const txs = await cardTxs(rule.id);
+        const edited = await TransactionRepository.update(
+          asForm(txs[1], { description: 'Aluguel novo', amount_cents: 6000 })
+        );
+        expect(edited.amount_cents).toBe(6000);
+        expect(edited.card_id ?? null).toBeNull();
+        await RecurringRepository.update(
+          futureRuleUpdate(await RecurringRepository.getById(rule.id), {
+            category_id: 'cat-food',
+            amount_cents: 6000,
+            description: 'Aluguel novo',
+          })
+        );
+        const after = await RecurringRepository.getById(rule.id);
+        expect(after.card_id ?? null).toBeNull();
+        expect(after.amount_cents).toBe(6000);
+      });
+    });
+
+    describe('exclusão', () => {
+      it('excluir uma ocorrência no cartão tira o valor da fatura e do limite', async () => {
+        const rule = await RecurringRepository.create(formRule({ card_id: card.id, start_date: '2026-10-10' }));
+        await RecurringRepository.generateDue('2026-12-31');
+        const txs = await cardTxs(rule.id);
+        expect(txs).toHaveLength(3);
+
+        const before = await CardInvoiceRepository.getInvoice(card.id, '2026-11', '2026-12-31');
+        expect(before.total_cents).toBe(4990);
+        await TransactionRepository.delete(txs[1].id); // 10/11: fatura de novembro
+        const after = await CardInvoiceRepository.getInvoice(card.id, '2026-11', '2026-12-31');
+        expect(after.total_cents).toBe(0);
+        expect(await CardInvoiceRepository.getOpenCents(card.id)).toBe(2 * 4990);
+        // As outras faturas continuam
+        const oct = await CardInvoiceRepository.getInvoice(card.id, '2026-10', '2026-12-31');
+        expect(oct.total_cents).toBe(4990);
+      });
+
+      it('excluir a ocorrência de fatura paga continua bloqueado', async () => {
+        const rule = await RecurringRepository.create(formRule({ card_id: card.id }));
+        await RecurringRepository.generateDue('2026-10-31');
+        const [tx] = await cardTxs(rule.id);
+        await CardInvoiceRepository.payInvoice({
+          card_id: card.id,
+          invoice_month: '2026-10',
+          amount_cents: 4990,
+          paid_date: '2026-10-27',
+        });
+        await expect(TransactionRepository.delete(tx.id)).rejects.toThrow(/fatura/i);
+      });
+
+      it('excluir a regra mantém as compras anteriores no cartão e a fatura não muda', async () => {
+        const rule = await RecurringRepository.create(formRule({ card_id: card.id }));
+        await RecurringRepository.generateDue('2026-12-31');
+        const totalBefore = await CardInvoiceRepository.getOpenCents(card.id);
+        await RecurringRepository.delete(rule.id);
+        expect(await CardInvoiceRepository.getOpenCents(card.id)).toBe(totalBefore);
+        expect(await RecurringRepository.generateDue('2027-06-30')).toBe(0);
+      });
+
+      it('excluir só a última ocorrência: a mesma regra da conta vale no cartão (volta ao abrir o app)', async () => {
+        // Comportamento atual, igual para a conta e o cartão: a geração parte da última
+        // ocorrência existente, então a que foi excluída é gerada de novo. Está nas pendências.
+        const onAccount = await RecurringRepository.create(formRule({ category_id: 'cat-food', description: 'Conta' }));
+        const onCard = await RecurringRepository.create(formRule({ card_id: card.id, description: 'Cartão' }));
+        await RecurringRepository.generateDue('2026-11-30');
+        for (const rule of [onAccount, onCard]) {
+          const txs = await cardTxs(rule.id);
+          await TransactionRepository.delete(txs[txs.length - 1].id);
+          expect(await cardTxs(rule.id)).toHaveLength(1);
+        }
+        await RecurringRepository.generateDue('2026-11-30');
+        expect(await cardTxs(onAccount.id)).toHaveLength(2);
+        expect(await cardTxs(onCard.id)).toHaveLength(2);
+      });
+    });
+  });
+
   describe('backup', () => {
     const roundTrip = (payload: unknown) => JSON.parse(JSON.stringify(payload));
 
