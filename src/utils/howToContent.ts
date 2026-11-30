@@ -167,7 +167,7 @@ export interface UsageSlide {
   badge: string;
   title: string;
   subtitle: string;
-  icon: 'receipt' | 'navigation';
+  icon: 'receipt' | 'card' | 'navigation';
 }
 
 /** Slides de uso apresentados no onboarding, depois dos slides iniciais. */
@@ -179,6 +179,14 @@ export const USAGE_SLIDES: UsageSlide[] = [
     subtitle:
       'Lance suas receitas e despesas, defina limites mensais no Orçamento e guarde dinheiro nos cofrinhos. O saldo da conta já desconta o que está guardado.',
     icon: 'receipt',
+  },
+  {
+    id: 'credit-cards',
+    badge: 'Cartão de Crédito',
+    title: 'Cartões e Faturas',
+    subtitle:
+      'Cadastre seus cartões com limite e fechamento. As compras entram na fatura certa, em até 24 parcelas ou como assinatura mensal. O dinheiro só sai da conta ao pagar a fatura, e o limite disponível aparece na hora.',
+    icon: 'card',
   },
   {
     id: 'where-things-are',

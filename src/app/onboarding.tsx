@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Compass,
+  CreditCard,
   DownloadCloud,
   PiggyBank,
   Receipt,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react-native';
-import { USAGE_SLIDES } from '@/utils/howToContent';
+import { UsageSlide, USAGE_SLIDES } from '@/utils/howToContent';
 import { useAppTheme } from '@/theme';
 import { useCompleteOnboarding, useWindowClass } from '@/hooks';
 import { ClayButton, ClayCard } from '@/components/ui';
+
+const USAGE_ICONS: Record<UsageSlide['icon'], typeof Receipt> = {
+  receipt: Receipt,
+  card: CreditCard,
+  navigation: Compass,
+};
 
 const SLIDES = [
   {
@@ -40,7 +47,7 @@ const SLIDES = [
   ...USAGE_SLIDES.map((slide) => ({
     title: slide.title,
     subtitle: slide.subtitle,
-    icon: slide.icon === 'receipt' ? Receipt : Compass,
+    icon: USAGE_ICONS[slide.icon],
     badge: slide.badge,
   })),
 ];
@@ -103,7 +110,13 @@ export default function OnboardingScreen() {
           ) : null}
         </View>
 
-        <View style={styles.centerArea}>
+        {/* Rola só se o texto não couber (iPhone pequeno ou fonte grande); senão fica centralizado */}
+        <ScrollView
+          style={styles.centerScroll}
+          contentContainerStyle={styles.centerArea}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
           <ClayCard radius="xxl" padding={28} style={styles.slideCard}>
             {stepIndex === 0 ? (
               <View style={styles.logoWrapper}>
@@ -180,7 +193,7 @@ export default function OnboardingScreen() {
               />
             ))}
           </View>
-        </View>
+        </ScrollView>
 
         <View style={styles.footer}>
           <ClayButton
@@ -214,6 +227,10 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  centerScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   centerArea: {
     alignItems: 'center',
