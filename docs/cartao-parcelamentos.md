@@ -107,9 +107,29 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 - Parcelas de fatura já paga ficam bloqueadas.
 - Nas demais, três modos: só esta, esta e as futuras, todas.
 
+### Recorrentes no cartão (etapa 8)
+- Só despesa pode ter cartão. Recorrente nunca é parcelada (a regra não tem campos de parcela).
+- A ocorrência vira uma compra comum no cartão e a fatura sai da data dela, pela regra da etapa 3.
+- Ocorrência que cairia numa fatura já paga: é gerada mesmo assim e a fatura reabre com valor a
+  pagar, mantendo o histórico de pagamentos.
+- Cartão arquivado: a regra pausa (nada é gerado) e, ao desarquivar, o atraso é gerado (até 24 por
+  regra e por abertura do app). Apagar um cartão com regras continua bloqueado, com mensagem
+  pedindo para excluir ou trocar a regra.
+- Trocar o cartão da regra vale só para as próximas ocorrências. O cartão de uma ocorrência já
+  gerada não muda individualmente, só pela regra. Descrição e categoria da ocorrência continuam
+  editáveis; valor e data em fatura paga continuam travados.
+- Ocorrências contam no limite como compras comuns e nunca bloqueiam. Regras semanais são
+  permitidas.
+- Editar uma regra sem informar o cartão mantém o cartão; mudar a regra para receita descarta o
+  cartão. Trocar a regra para um cartão arquivado é recusado (editar a regra de um cartão que já
+  estava arquivado é permitido).
+
 ### Fora da primeira versão
 - Estorno.
-- Recorrentes no cartão.
+
+## Esquema (migração 004)
+- `recurring_rules.card_id` (nulo, chave estrangeira para `credit_cards`, `ON DELETE RESTRICT`) e
+  índice `idx_recurring_rules_card_id`. Só `ADD COLUMN`: as regras existentes continuam na conta.
 
 ## Esquema (migração 003)
 - `credit_cards(id, name, limit_cents, closing_day, due_day, archived, created_at)`
@@ -131,7 +151,17 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Concluída |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Concluída |
-| 8 | Opcional: recorrentes no cartão | `cartao-8-recorrentes` | Pendente (opcional) |
+| 8 | Opcional: recorrentes no cartão (subetapas abaixo) | | Em andamento |
+
+Subetapas da etapa 8:
+
+| # | Subetapa | Branch | Estado |
+|---|----------|--------|--------|
+| 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Em andamento |
+| 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Em andamento |
+| 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | | Pendente |
+| 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | | Pendente |
+| 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
 
 Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: fatura vencida e não paga some
 de Próximas Contas; texto cortado na Home; data do seletor em inglês; saldo do PDF sem
@@ -197,6 +227,16 @@ cofrinhos; relatório de um mês mostra a fatura que fecha.
   despesas pagas na conta e as faturas pagas no mês.
 - ~~**Botão aninhado na lista de cartões**~~ Resolvido na etapa 4: a área de cima do card abre a
   fatura e os botões Editar e Desarquivar ficam ao lado, não dentro dela.
+
+### Backup e recorrentes no cartão (8.2)
+- `recurring_rules` passa a ter `card_id` na versão 3 (a exportação sempre grava, nulo para regras
+  da conta). Ausente num backup v3 antigo vira nulo; nas versões 1 e 2 o campo é descartado.
+  Sem versão nova: o app ainda não foi publicado.
+- Recusa, com mensagem em português: regra apontando para cartão inexistente, regra de receita com
+  cartão e parcela que também pertence a uma regra recorrente.
+- Ordem das chaves estrangeiras: ao apagar (e em `clearAllData`) saem transações e regras antes dos
+  cartões; ao inserir, entram cartões, regras, transações e pagamentos.
+- `backup-demo.json` ganhou a regra "Assinatura de Livros Digitais" no cartão, com uma ocorrência.
 
 ## Compatibilidade
 - Migração só com `ADD COLUMN` nulos e tabelas novas: dados existentes são preservados.

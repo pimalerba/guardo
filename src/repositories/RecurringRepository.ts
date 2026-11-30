@@ -21,10 +21,41 @@ export interface CreateRecurringRuleInput {
   start_date: string; // yyyy-MM-dd
   end_date?: string | null; // yyyy-MM-dd
   is_active?: number; // 0 ou 1
+  /**
+   * Cartão em que as ocorrências são lançadas. Só despesa pode ter cartão.
+   * Na atualização, ausente mantém o cartão atual e `null` volta para a conta.
+   */
+  card_id?: string | null;
 }
 
 export interface UpdateRecurringRuleInput extends CreateRecurringRuleInput {
   id: string;
+}
+
+/** Valida o cartão de uma regra e devolve o card_id a gravar (nulo = conta). */
+async function resolveRuleCard(
+  db: SQLite.SQLiteDatabase,
+  type: TransactionType,
+  cardId: string | null | undefined,
+  options: { allowArchivedId?: string | null } = {}
+): Promise<string | null> {
+  if (!cardId) return null;
+  if (type === 'income') {
+    throw new Error('Só despesas recorrentes podem ser lançadas no cartão.');
+  }
+  const card = await db.getFirstAsync<{ id: string; archived: number }>(
+    `SELECT id, archived FROM credit_cards WHERE id = ?;`,
+    [cardId]
+  );
+  if (!card) {
+    throw new Error('Cartão não encontrado.');
+  }
+  if (card.archived === 1 && options.allowArchivedId !== cardId) {
+    throw new Error(
+      'Este cartão está arquivado. Desarquive-o ou escolha outro cartão para a regra recorrente.'
+    );
+  }
+  return card.id;
 }
 
 export interface IRecurringRepository {
@@ -50,9 +81,12 @@ export const RecurringRepository: IRecurringRepository = {
         r.*,
         COALESCE(c.name, 'Sem categoria') AS category_name,
         COALESCE(c.icon, 'Tag') AS category_icon,
-        COALESCE(c.color, '#6B6385') AS category_color
+        COALESCE(c.color, '#6B6385') AS category_color,
+        cc.name AS card_name,
+        cc.archived AS card_archived
        FROM recurring_rules r
        LEFT JOIN categories c ON c.id = r.category_id
+       LEFT JOIN credit_cards cc ON cc.id = r.card_id
        ORDER BY r.created_at DESC;`
     );
   },
@@ -67,9 +101,12 @@ export const RecurringRepository: IRecurringRepository = {
         r.*,
         COALESCE(c.name, 'Sem categoria') AS category_name,
         COALESCE(c.icon, 'Tag') AS category_icon,
-        COALESCE(c.color, '#6B6385') AS category_color
+        COALESCE(c.color, '#6B6385') AS category_color,
+        cc.name AS card_name,
+        cc.archived AS card_archived
        FROM recurring_rules r
        LEFT JOIN categories c ON c.id = r.category_id
+       LEFT JOIN credit_cards cc ON cc.id = r.card_id
        WHERE r.id = ?;`,
       [id]
     );
@@ -85,11 +122,12 @@ export const RecurringRepository: IRecurringRepository = {
     const cleanDescription = input.description?.trim() || null;
     const cents = Math.trunc(input.amount_cents);
     const active = input.is_active ?? 1;
+    const cardId = await resolveRuleCard(db, input.type, input.card_id);
 
     await db.runAsync(
       `INSERT INTO recurring_rules (
-        id, category_id, type, amount_cents, description, frequency, day_of_month, weekday, start_date, end_date, is_active, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        id, category_id, type, amount_cents, description, frequency, day_of_month, weekday, start_date, end_date, is_active, created_at, card_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         id,
         input.category_id,
@@ -103,10 +141,12 @@ export const RecurringRepository: IRecurringRepository = {
         input.end_date ?? null,
         active,
         now,
+        cardId,
       ]
     );
 
     return {
+      card_id: cardId,
       id,
       category_id: input.category_id,
       type: input.type,
@@ -136,12 +176,13 @@ export const RecurringRepository: IRecurringRepository = {
       const cleanDescription = input.description?.trim() || null;
       const cents = Math.trunc(input.amount_cents);
       const active = input.is_active ?? 1;
+      const cardId = await resolveRuleCard(txn, input.type, input.card_id);
 
       // 1. Cria a regra recorrente
       await txn.runAsync(
         `INSERT INTO recurring_rules (
-          id, category_id, type, amount_cents, description, frequency, day_of_month, weekday, start_date, end_date, is_active, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          id, category_id, type, amount_cents, description, frequency, day_of_month, weekday, start_date, end_date, is_active, created_at, card_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           ruleId,
           input.category_id,
@@ -155,14 +196,15 @@ export const RecurringRepository: IRecurringRepository = {
           input.end_date ?? null,
           active,
           now,
+          cardId,
         ]
       );
 
-      // 2. Cria a primeira transação vinculada à regra
+      // 2. Cria a primeira transação vinculada à regra (no cartão, se a regra tiver um)
       await txn.runAsync(
         `INSERT INTO transactions (
-          id, category_id, type, amount_cents, description, date, created_at, recurring_rule_id, occurrence_date
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          id, category_id, type, amount_cents, description, date, created_at, recurring_rule_id, occurrence_date, card_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           txId,
           input.category_id,
@@ -173,10 +215,12 @@ export const RecurringRepository: IRecurringRepository = {
           now,
           ruleId,
           firstOccurrenceDate,
+          cardId,
         ]
       );
 
       const rule: RecurringRule = {
+        card_id: cardId,
         id: ruleId,
         category_id: input.category_id,
         type: input.type,
@@ -201,6 +245,7 @@ export const RecurringRepository: IRecurringRepository = {
         created_at: now,
         recurring_rule_id: ruleId,
         occurrence_date: firstOccurrenceDate,
+        card_id: cardId,
       };
 
       return { rule, firstTransaction };
@@ -215,9 +260,29 @@ export const RecurringRepository: IRecurringRepository = {
     const cleanDescription = input.description?.trim() || null;
     const cents = Math.trunc(input.amount_cents);
 
+    const current = await db.getFirstAsync<{ card_id: string | null }>(
+      `SELECT card_id FROM recurring_rules WHERE id = ?;`,
+      [input.id]
+    );
+    if (!current) {
+      throw new Error('Regra recorrente não encontrada.');
+    }
+
+    // `card_id` ausente mantém o cartão atual; `null` volta para a conta.
+    // Receita nunca tem cartão: se o tipo mudou para receita, o cartão herdado é descartado.
+    let cardId: string | null;
+    if (input.card_id === undefined) {
+      cardId = input.type === 'income' ? null : current.card_id ?? null;
+    } else {
+      cardId = input.card_id;
+    }
+    cardId = await resolveRuleCard(db, input.type, cardId, {
+      allowArchivedId: current.card_id ?? null,
+    });
+
     await db.runAsync(
       `UPDATE recurring_rules
-       SET category_id = ?, type = ?, amount_cents = ?, description = ?, frequency = ?, day_of_month = ?, weekday = ?, start_date = ?, end_date = ?
+       SET category_id = ?, type = ?, amount_cents = ?, description = ?, frequency = ?, day_of_month = ?, weekday = ?, start_date = ?, end_date = ?, card_id = ?
        WHERE id = ?;`,
       [
         input.category_id,
@@ -229,6 +294,7 @@ export const RecurringRepository: IRecurringRepository = {
         input.weekday ?? null,
         input.start_date,
         input.end_date ?? null,
+        cardId,
         input.id,
       ]
     );
@@ -269,8 +335,13 @@ export const RecurringRepository: IRecurringRepository = {
     const MAX_OCCURRENCES_PER_RULE = 24;
 
     return runInTransaction(db, async (txn) => {
+      // Regras de cartão arquivado ficam pausadas: nada é gerado enquanto ele estiver
+      // arquivado, e o atraso (até o limite por regra) é gerado depois de desarquivar.
       const activeRules = await txn.getAllAsync<RecurringRule>(
-        `SELECT * FROM recurring_rules WHERE is_active = 1 AND start_date <= ?;`,
+        `SELECT r.* FROM recurring_rules r
+         LEFT JOIN credit_cards cc ON cc.id = r.card_id
+         WHERE r.is_active = 1 AND r.start_date <= ?
+           AND (r.card_id IS NULL OR cc.archived = 0);`,
         [today]
       );
 
@@ -308,8 +379,8 @@ export const RecurringRepository: IRecurringRepository = {
           // Idempotência garantida pelo índice UNIQUE(recurring_rule_id, occurrence_date) e INSERT OR IGNORE
           const result = await txn.runAsync(
             `INSERT OR IGNORE INTO transactions (
-              id, category_id, type, amount_cents, description, date, created_at, recurring_rule_id, occurrence_date
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+              id, category_id, type, amount_cents, description, date, created_at, recurring_rule_id, occurrence_date, card_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
             [
               txId,
               rule.category_id,
@@ -320,6 +391,7 @@ export const RecurringRepository: IRecurringRepository = {
               now,
               rule.id,
               occDate,
+              rule.card_id ?? null,
             ]
           );
 

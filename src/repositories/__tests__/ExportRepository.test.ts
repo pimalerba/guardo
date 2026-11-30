@@ -3,6 +3,7 @@ import type * as SQLite from 'expo-sqlite';
 import { migration001Initial } from '@/db/migrations/001_initial';
 import { migration002Recurring } from '@/db/migrations/002_recurring';
 import { migration003CreditCards } from '@/db/migrations/003_credit_cards';
+import { migration004RecurringCards } from '@/db/migrations/004_recurring_cards';
 
 const { DatabaseSync } = require('node:sqlite');
 
@@ -23,6 +24,7 @@ function createSqliteAdapter(): SQLite.SQLiteDatabase {
   syncDb.exec(migration001Initial.upSql);
   syncDb.exec(migration002Recurring.upSql);
   syncDb.exec(migration003CreditCards.upSql);
+  syncDb.exec(migration004RecurringCards.upSql);
 
   const adapter = {
     async execAsync(sql: string): Promise<void> {

@@ -253,13 +253,15 @@ export const TransactionRepository: ITransactionRepository = {
       }
     }
 
-    if (nextCardId) {
-      if (existing.recurring_rule_id) {
-        throw new Error('Transações recorrentes não podem ser feitas no cartão.');
-      }
-      if (nextCardId !== existing.card_id) {
-        await assertCardAcceptsPurchases(db, nextCardId);
-      }
+    // Ocorrência de uma regra recorrente: o cartão só muda pela regra (vale para as
+    // próximas ocorrências). Descrição e categoria podem ser editadas normalmente.
+    if (existing.recurring_rule_id && nextCardId !== (existing.card_id ?? null)) {
+      throw new Error(
+        'O cartão de uma transação recorrente muda pela regra recorrente e vale só para as próximas ocorrências.'
+      );
+    }
+    if (nextCardId && nextCardId !== existing.card_id) {
+      await assertCardAcceptsPurchases(db, nextCardId);
     }
 
     await db.runAsync(

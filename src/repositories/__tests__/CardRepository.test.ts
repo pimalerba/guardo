@@ -3,6 +3,7 @@ import type * as SQLite from 'expo-sqlite';
 import { migration001Initial } from '@/db/migrations/001_initial';
 import { migration002Recurring } from '@/db/migrations/002_recurring';
 import { migration003CreditCards } from '@/db/migrations/003_credit_cards';
+import { migration004RecurringCards } from '@/db/migrations/004_recurring_cards';
 
 const { DatabaseSync } = require('node:sqlite');
 
@@ -29,6 +30,7 @@ function createSqliteAdapter(): SQLite.SQLiteDatabase {
   syncDb.exec(migration001Initial.upSql);
   syncDb.exec(migration002Recurring.upSql);
   syncDb.exec(migration003CreditCards.upSql);
+  syncDb.exec(migration004RecurringCards.upSql);
 
   const adapter = {
     async execAsync(sql: string): Promise<void> {
@@ -188,7 +190,7 @@ describe('CardRepository', () => {
     expect((caught as Error).message).toMatch(/não pode ser apagado/);
     expect((caught as Error).message).toMatch(/Arquive/);
     expect(await CardRepository.getById(card.id)).not.toBeNull();
-    expect(await CardRepository.getUsage(card.id)).toEqual({ purchases: 1, payments: 0 });
+    expect(await CardRepository.getUsage(card.id)).toEqual({ purchases: 1, payments: 0, rules: 0 });
   });
 
   it('bloqueia apagar cartão com pagamentos de fatura', async () => {
@@ -203,7 +205,7 @@ describe('CardRepository', () => {
       code: 'CARD_IN_USE',
     });
     expect(await CardRepository.getById(card.id)).not.toBeNull();
-    expect(await CardRepository.getUsage(card.id)).toEqual({ purchases: 0, payments: 1 });
+    expect(await CardRepository.getUsage(card.id)).toEqual({ purchases: 0, payments: 1, rules: 0 });
   });
 
   it('um cartão arquivado com compras continua bloqueado para exclusão', async () => {

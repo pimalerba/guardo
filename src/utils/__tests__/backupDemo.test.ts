@@ -38,6 +38,14 @@ describe('Validação do arquivo demo para loja (docs/loja/backup-demo.json)', (
     expect(new Set(parcels.map((p) => p.installment_total))).toEqual(new Set([parcels.length]));
     expect(payload.data.card_payments![0].card_id).toBe(payload.data.credit_cards![0].id);
 
+    // Regra recorrente no cartão, com uma ocorrência lançada nele
+    const cardRule = payload.data.recurring_rules!.find((r) => r.card_id);
+    expect(cardRule?.card_id).toBe(payload.data.credit_cards![0].id);
+    expect(cardRule?.type).toBe('expense');
+    expect(
+      cardTxs.some((t) => t.recurring_rule_id === cardRule?.id && !t.installment_group_id)
+    ).toBe(true);
+
     // Valida que todos os recurring_rule_id nas transações existem nas regras
     const ruleIds = new Set((payload.data.recurring_rules || []).map((r) => r.id));
     for (const tx of payload.data.transactions) {
