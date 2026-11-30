@@ -103,6 +103,11 @@ describe('Conteúdo do "Como usar"', () => {
     expect(USAGE_SLIDES[USAGE_SLIDES.length - 1].id).toBe('where-things-are');
   });
 
+  it('a seção de navegação diz que dá para rever a introdução em Mais', () => {
+    const nav = HOW_TO_SECTIONS.find((s) => s.id === 'navigation')!;
+    expect(nav.steps.join(' ')).toContain('Rever introdução');
+  });
+
   it('não contém caracteres corrompidos', () => {
     const all = JSON.stringify([HOW_TO_SECTIONS, USAGE_SLIDES]);
     expect(all).not.toMatch(/�|Ã|Â/);

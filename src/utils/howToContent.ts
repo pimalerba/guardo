@@ -158,6 +158,7 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
       'Cartões: seus cartões de crédito, faturas e pagamentos.',
       'Relatórios & Gráficos: resumos e gráficos do mês.',
       'Ajustes, Categorias & Backup: categorias, backup, exportação e limpeza de dados.',
+      'Rever introdução: os slides de boas-vindas, quando você quiser vê-los de novo.',
     ],
   },
 ];
