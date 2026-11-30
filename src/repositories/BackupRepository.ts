@@ -37,7 +37,11 @@ export const BackupRepository: IBackupRepository = {
       card_payments,
     ] = await Promise.all([
       db.getAllAsync<Category>(`SELECT * FROM categories ORDER BY created_at ASC;`),
-      db.getAllAsync<RecurringRule>(`SELECT * FROM recurring_rules ORDER BY created_at ASC;`),
+      db.getAllAsync<RecurringRule>(
+        `SELECT id, category_id, type, amount_cents, description, frequency, day_of_month,
+                weekday, start_date, end_date, is_active, created_at, card_id
+         FROM recurring_rules ORDER BY created_at ASC, id ASC;`
+      ),
       db.getAllAsync<Transaction>(
         `SELECT id, category_id, type, amount_cents, description, date, created_at,
                 recurring_rule_id, occurrence_date,
@@ -90,16 +94,17 @@ export const BackupRepository: IBackupRepository = {
 
     // Apagar e inserir acontecem numa única transação: qualquer falha desfaz tudo.
     await runInTransaction(db, async (txn) => {
-      // Ordem das chaves estrangeiras: pagamentos e transações saem antes dos
-      // cartões; os cartões entram antes das transações e dos pagamentos.
+      // Ordem das chaves estrangeiras: pagamentos, transações e regras recorrentes
+      // saem antes dos cartões; os cartões entram antes das regras, das transações
+      // e dos pagamentos.
       await txn.execAsync(`
         DELETE FROM card_payments;
         DELETE FROM goal_contributions;
         DELETE FROM goals;
         DELETE FROM budgets;
         DELETE FROM transactions;
-        DELETE FROM credit_cards;
         DELETE FROM recurring_rules;
+        DELETE FROM credit_cards;
         DELETE FROM categories;
       `);
 
@@ -119,30 +124,6 @@ export const BackupRepository: IBackupRepository = {
         );
       }
 
-      if (payload.data.recurring_rules && payload.data.recurring_rules.length > 0) {
-        for (const rule of payload.data.recurring_rules) {
-          await txn.runAsync(
-            `INSERT INTO recurring_rules (
-              id, category_id, type, amount_cents, description, frequency, day_of_month, weekday, start_date, end_date, is_active, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-            [
-              rule.id,
-              rule.category_id,
-              rule.type,
-              Math.trunc(rule.amount_cents),
-              rule.description ?? null,
-              rule.frequency,
-              rule.day_of_month ?? null,
-              rule.weekday ?? null,
-              rule.start_date,
-              rule.end_date ?? null,
-              rule.is_active ? 1 : 0,
-              rule.created_at,
-            ]
-          );
-        }
-      }
-
       for (const card of data.credit_cards ?? []) {
         await txn.runAsync(
           `INSERT INTO credit_cards (id, name, limit_cents, closing_day, due_day, archived, created_at)
@@ -155,6 +136,30 @@ export const BackupRepository: IBackupRepository = {
             card.due_day,
             card.archived ? 1 : 0,
             card.created_at,
+          ]
+        );
+      }
+
+      for (const rule of data.recurring_rules ?? []) {
+        await txn.runAsync(
+          `INSERT INTO recurring_rules (
+            id, category_id, type, amount_cents, description, frequency, day_of_month, weekday,
+            start_date, end_date, is_active, created_at, card_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            rule.id,
+            rule.category_id,
+            rule.type,
+            Math.trunc(rule.amount_cents),
+            rule.description ?? null,
+            rule.frequency,
+            rule.day_of_month ?? null,
+            rule.weekday ?? null,
+            rule.start_date,
+            rule.end_date ?? null,
+            rule.is_active ? 1 : 0,
+            rule.created_at,
+            rule.card_id ?? null,
           ]
         );
       }
@@ -249,8 +254,8 @@ export const BackupRepository: IBackupRepository = {
         DELETE FROM goals;
         DELETE FROM budgets;
         DELETE FROM transactions;
-        DELETE FROM credit_cards;
         DELETE FROM recurring_rules;
+        DELETE FROM credit_cards;
         DELETE FROM categories;
       `);
       await seedDefaultCategories(txn, { inTransaction: true });

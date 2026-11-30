@@ -3,6 +3,7 @@ import type * as SQLite from 'expo-sqlite';
 import { migration001Initial } from '@/db/migrations/001_initial';
 import { migration002Recurring } from '@/db/migrations/002_recurring';
 import { migration003CreditCards } from '@/db/migrations/003_credit_cards';
+import { migration004RecurringCards } from '@/db/migrations/004_recurring_cards';
 
 const { DatabaseSync } = require('node:sqlite');
 
@@ -35,6 +36,7 @@ function createSqliteAdapter(): SQLite.SQLiteDatabase {
   syncDb.exec(migration001Initial.upSql);
   syncDb.exec(migration002Recurring.upSql);
   syncDb.exec(migration003CreditCards.upSql);
+  syncDb.exec(migration004RecurringCards.upSql);
 
   const adapter = {
     async execAsync(sql: string): Promise<void> {
@@ -287,7 +289,7 @@ describe('Compra no cartão: saldo, orçamento, relatórios e edição', () => {
     expect(asIncome.card_id).toBeNull();
   });
 
-  it('compra no cartão não é recorrente: transações recorrentes ficam na conta', async () => {
+  it('regra da conta continua na conta: a ocorrência não vai para o cartão individualmente', async () => {
     const { firstTransaction } = await RecurringRepository.createWithFirstOccurrence(
       {
         category_id: 'cat-food',
@@ -310,7 +312,7 @@ describe('Compra no cartão: saldo, orçamento, relatórios e edição', () => {
         date: '2026-10-10',
         card_id: cardId,
       })
-    ).rejects.toThrow(/recorrentes não podem/);
+    ).rejects.toThrow(/muda pela regra recorrente/);
 
     const generated = await RecurringRepository.generateDue('2026-12-31');
     expect(generated).toBeGreaterThan(0);

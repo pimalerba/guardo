@@ -38,6 +38,8 @@ export interface UpdateCardInput extends CreateCardInput {
 export interface CardUsage {
   purchases: number;
   payments: number;
+  /** Regras recorrentes que lançam neste cartão. */
+  rules: number;
 }
 
 export interface ICardRepository {
@@ -126,7 +128,15 @@ export const CardRepository: ICardRepository = {
       `SELECT COUNT(*) AS n FROM card_payments WHERE card_id = ?;`,
       [id]
     );
-    return { purchases: purchases?.n ?? 0, payments: payments?.n ?? 0 };
+    const rules = await db.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM recurring_rules WHERE card_id = ?;`,
+      [id]
+    );
+    return {
+      purchases: purchases?.n ?? 0,
+      payments: payments?.n ?? 0,
+      rules: rules?.n ?? 0,
+    };
   },
 
   async create(input: CreateCardInput): Promise<CreditCard> {
@@ -200,6 +210,12 @@ export const CardRepository: ICardRepository = {
       throw new CardError(
         'CARD_IN_USE',
         'Este cartão tem compras ou pagamentos registrados e não pode ser apagado. Arquive o cartão para escondê-lo sem perder o histórico.'
+      );
+    }
+    if (usage.rules > 0) {
+      throw new CardError(
+        'CARD_IN_USE',
+        'Este cartão tem regras recorrentes e não pode ser apagado. Exclua as regras ou troque o cartão delas antes de apagar o cartão.'
       );
     }
     const db = await getDatabase();

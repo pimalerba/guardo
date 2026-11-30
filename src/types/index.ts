@@ -114,12 +114,18 @@ export interface RecurringRule {
   end_date: string | null; // yyyy-MM-dd
   is_active: number; // 0 ou 1
   created_at: string;
+  /** Cartão em que as ocorrências são lançadas; nulo para regras da conta. Só despesa. */
+  card_id?: string | null;
 }
 
 export interface RecurringRuleWithCategory extends RecurringRule {
   category_name: string;
   category_icon: string;
   category_color: string;
+  /** Nome do cartão da regra (nulo na conta). */
+  card_name?: string | null;
+  /** 1 quando o cartão da regra está arquivado (a regra fica pausada). */
+  card_archived?: number | null;
 }
 
 export interface Budget {

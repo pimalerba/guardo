@@ -179,6 +179,13 @@ const recurringRuleSchema = z.object({
     .transform((v) => v ?? null),
   is_active: z.number().int().min(0).max(1),
   created_at: z.string().min(1),
+  // Opcional na versão 3 (ausente vira nulo): cartão em que as ocorrências são lançadas.
+  card_id: z
+    .string()
+    .min(1, 'Cartão da regra inválido')
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
 });
 
 /** Nomes aceitos no campo `app` (comparados sem acento e sem diferenciar maiúsculas). */
@@ -306,6 +313,13 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
       ...parsedJson,
       data: {
         ...restData,
+        recurring_rules: Array.isArray(restData.recurring_rules)
+          ? restData.recurring_rules.map((rule: any) => {
+              if (typeof rule !== 'object' || rule === null) return rule;
+              const { card_id: _ruleCard, ...oldRule } = rule;
+              return oldRule;
+            })
+          : restData.recurring_rules,
         transactions: Array.isArray(restData.transactions)
           ? restData.transactions.map((tx: any) => {
               if (typeof tx !== 'object' || tx === null) return tx;
@@ -513,6 +527,23 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
     seenCardIds.add(card.id);
   }
 
+  // 9b. Regras recorrentes no cartão: o cartão existe e só despesa tem cartão
+  for (const rule of recurring_rules ?? []) {
+    if (!rule.card_id) continue;
+    if (!seenCardIds.has(rule.card_id)) {
+      return {
+        valid: false,
+        error: `A regra recorrente "${rule.id}" faz referência a um cartão inexistente no backup ("${rule.card_id}").`,
+      };
+    }
+    if (rule.type !== 'expense') {
+      return {
+        valid: false,
+        error: `A regra recorrente "${rule.id}" é uma receita, mas tem cartão de crédito: só despesas podem ser lançadas no cartão.`,
+      };
+    }
+  }
+
   // 10. Pagamentos de fatura: IDs únicos e cartão existente
   const seenPaymentIds = new Set<string>();
   for (const p of card_payments) {
@@ -559,6 +590,12 @@ export function validateBackupPayload(rawInput: unknown): BackupValidationResult
       return {
         valid: false,
         error: `Transação "${tx.id}" é uma parcela, mas não tem cartão de crédito.`,
+      };
+    }
+    if (tx.recurring_rule_id) {
+      return {
+        valid: false,
+        error: `Transação "${tx.id}" é uma parcela e também de uma regra recorrente: compras recorrentes não podem ser parceladas.`,
       };
     }
     if (tx.installment_no > tx.installment_total) {
