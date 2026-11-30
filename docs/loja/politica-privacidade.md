@@ -72,4 +72,4 @@ Podemos atualizar esta política periodicamente para refletir eventuais melhoria
 Para qualquer dúvida, sugestão ou esclarecimento sobre a privacidade do aplicativo Guardô, entre em contato:
 
 - **E-mail:** contato.guardo@proton.me
-- **Website:** https://pimalerba.github.io/guardo/
+- **Website:** https://guardo.page/

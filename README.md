@@ -2,6 +2,8 @@
 
 **Guardô** é um aplicativo móvel de finanças pessoais construído com **Expo (React Native) + TypeScript**, projetado com estética **Claymorphism minimalista e tátil** e funcionamento **100% local (SQLite)** — sem login, sem contas, sem telemetria e sem envio de dados para servidores externos.
 
+**Site de apresentação:** https://guardo.page/ (o endereço antigo do github.io redireciona). O código do site fica em [`site/`](site/README.md), separado do app. O domínio foi registrado no name.com, com os registros A e CNAME do GitHub Pages; a renovação é em novembro de 2027 (renovação automática desligada de propósito) e o registro TXT de verificação do GitHub não deve ser apagado.
+
 ---
 
 ## 📱 Principais Funcionalidades

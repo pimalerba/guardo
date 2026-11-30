@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pimalerba.github.io/guardo/sitemap.xml
+Sitemap: https://guardo.page/sitemap.xml

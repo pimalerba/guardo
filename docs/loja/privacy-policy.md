@@ -72,4 +72,4 @@ We may update this policy periodically to reflect future software enhancements o
 If you have questions, feedback, or concerns regarding your privacy while using Guardô, please contact:
 
 - **Email:** contato.guardo@proton.me
-- **Website:** https://pimalerba.github.io/guardo/
+- **Website:** https://guardo.page/

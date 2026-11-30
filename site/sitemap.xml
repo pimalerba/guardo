@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://pimalerba.github.io/guardo/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://pimalerba.github.io/guardo/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://pimalerba.github.io/guardo/en/"/>
+    <loc>https://guardo.page/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://guardo.page/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://guardo.page/en/"/>
   </url>
   <url>
-    <loc>https://pimalerba.github.io/guardo/en/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://pimalerba.github.io/guardo/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://pimalerba.github.io/guardo/en/"/>
+    <loc>https://guardo.page/en/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://guardo.page/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://guardo.page/en/"/>
   </url>
   <url>
-    <loc>https://pimalerba.github.io/guardo/privacidade/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://pimalerba.github.io/guardo/privacidade/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://pimalerba.github.io/guardo/en/privacy/"/>
+    <loc>https://guardo.page/privacidade/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://guardo.page/privacidade/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://guardo.page/en/privacy/"/>
   </url>
   <url>
-    <loc>https://pimalerba.github.io/guardo/en/privacy/</loc>
-    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://pimalerba.github.io/guardo/privacidade/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://pimalerba.github.io/guardo/en/privacy/"/>
+    <loc>https://guardo.page/en/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://guardo.page/privacidade/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://guardo.page/en/privacy/"/>
   </url>
 </urlset>
