@@ -39,6 +39,9 @@
    - Seletor de aparência em **Mais → Ajustes** persistido localmente e inicialização sem flash visual.
 10. **Ícone e Splash Screen do Cofrinho**:
     - Ícone de app e tela de abertura com o mascote do cofrinho, com fundo adaptativo claro (`#F2EFFA`) e escuro (`#140F22`).
+11. **Cartões de Crédito e Faturas**:
+    - Cadastro de cartões com limite e dias de fechamento e vencimento; as compras entram na fatura certa, com parcelamento em até 24 vezes e assinaturas que se repetem todo mês.
+    - Pagamento de fatura (total ou parcial) e limite disponível calculado na hora. O dinheiro só sai da conta quando a fatura é paga.
 
 ---
 

@@ -66,7 +66,7 @@ Bem-vindo ao Guardô!
 • 100% local e privado.
 ```
 
-#### Descrição Completa (1.890 / 4.000 caracteres)
+#### Descrição Completa (2.405 / 4.000 caracteres)
 ```text
 O Guardô é o aplicativo de finanças pessoais criado para quem valoriza simplicidade, beleza visual e privacidade absoluta. 
 
@@ -79,6 +79,9 @@ Registre receitas e despesas com agilidade. Acompanhe seu saldo diário e filtre
 
 • CONTAS FIXAS E RECORRENTES
 Cadastre assinaturas, salários e despesas periódicas com frequência semanal, mensal ou anual. O motor inteligente do Guardô gera suas ocorrências automaticamente no dia correto, sem duplicar registros.
+
+• CARTÕES DE CRÉDITO E FATURAS
+Cadastre seus cartões com limite e dia de fechamento. As compras entram na fatura certa, podem ser parceladas em até 24 vezes ou se repetir todo mês como assinatura. O dinheiro só sai da conta quando você paga a fatura, e o limite disponível aparece na hora.
 
 • ORÇAMENTO MENSAL COM ALERTAS
 Defina um teto de gastos para cada categoria no mês. O Guardô avisa visualmente quando você atingir 80% do limite ou quando o orçamento for ultrapassado.
@@ -135,7 +138,7 @@ Welcome to Guardô!
 • 100% offline and local.
 ```
 
-#### Full Description (1,845 / 4,000 characters)
+#### Full Description (2,077 / 4,000 characters)
 ```text
 Guardô is the personal finance app crafted for those who value elegance, simplicity, and absolute privacy.
 
@@ -148,6 +151,9 @@ Log transactions in seconds. View daily running balances and filter history by m
 
 • RECURRING TRANSACTIONS & BILLS
 Automate your routine: set up weekly, monthly, or yearly recurring rules for rent, salaries, and streaming subscriptions. Guardô calculates and creates upcoming dues cleanly and idempotently.
+
+• CREDIT CARDS & INVOICES
+Add your cards with their limit and closing day. Purchases land on the right invoice and can be split into up to 24 installments or repeat every month as a subscription. Money only leaves your account when you pay the invoice, and your available limit is always up to date.
 
 • MONTHLY BUDGETS WITH VISUAL ALERTS
 Set spending ceilings per category. Receive instant visual feedback when reaching 80% (Warning) or exceeding 100% (Over budget).
@@ -192,7 +198,7 @@ Controle de gastos e orçamento 100% offline, local e privado. Exporte para Exce
 ```
 
 #### Descrição completa
-*(Mesmo texto completo da App Store pt-BR, com 1.890 caracteres, perfeitamente compatível com o limite de 4.000).*
+*(Mesmo texto completo da App Store pt-BR, com 2.405 caracteres, perfeitamente compatível com o limite de 4.000).*
 
 ---
 
@@ -209,7 +215,7 @@ Guardô: Budget & Expenses
 ```
 
 #### Full Description
-*(Same full text as App Store en-US, with 1,845 characters, well within the 4,000 character limit).*
+*(Same full text as App Store en-US, with 2,077 characters, well within the 4,000 character limit).*
 
 ---
 

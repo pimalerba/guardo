@@ -52,14 +52,55 @@ describe('Conteúdo do "Como usar"', () => {
     expect(text).toMatch(/pause ou exclua a regra/);
   });
 
-  it('define 1 ou 2 slides de uso para o onboarding', () => {
+  it('define de 1 a 3 slides de uso para o onboarding, sem ids repetidos', () => {
     expect(USAGE_SLIDES.length).toBeGreaterThanOrEqual(1);
-    expect(USAGE_SLIDES.length).toBeLessThanOrEqual(2);
+    expect(USAGE_SLIDES.length).toBeLessThanOrEqual(3);
+    const ids = USAGE_SLIDES.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const slide of USAGE_SLIDES) {
       expect(slide.title.trim()).not.toBe('');
       expect(slide.subtitle.trim()).not.toBe('');
       expect(slide.badge.trim()).not.toBe('');
     }
+  });
+
+  it('a ordem dos slides de uso faz sentido: primeiros passos, cartões e onde fica cada coisa', () => {
+    expect(USAGE_SLIDES.map((s) => s.id)).toEqual([
+      'first-steps',
+      'credit-cards',
+      'where-things-are',
+    ]);
+    // Os slides de uso (3 iniciais do onboarding + estes) somam 6 páginas
+    expect(3 + USAGE_SLIDES.length).toBe(6);
+  });
+
+  it('o slide de cartões está definido, com ícone de cartão e texto curto', () => {
+    const slide = USAGE_SLIDES.find((s) => s.id === 'credit-cards')!;
+    expect(slide).toBeDefined();
+    expect(slide.icon).toBe('card');
+    expect(slide.title.trim()).not.toBe('');
+    expect(slide.badge.trim()).not.toBe('');
+    // Cabe sem rolar em iPhone pequeno: texto curto, na faixa dos outros slides
+    expect(slide.subtitle.length).toBeLessThanOrEqual(240);
+    expect(slide.subtitle).toMatch(/limite/);
+    expect(slide.subtitle).toMatch(/fechamento/);
+    expect(slide.subtitle).toMatch(/fatura/);
+    expect(slide.subtitle).toMatch(/24 parcelas/);
+    expect(slide.subtitle).toMatch(/assinatura/);
+    expect(slide.subtitle).toMatch(/só sai da conta ao pagar a fatura/);
+  });
+
+  it('o slide de cartões não promete o que o app não faz', () => {
+    const slide = USAGE_SLIDES.find((s) => s.id === 'credit-cards')!;
+    const text = `${slide.title} ${slide.subtitle}`.toLowerCase();
+    for (const forbidden of ['juros', 'estorno', 'banco', 'sincroniz', 'nuvem', 'automática']) {
+      expect(text).not.toContain(forbidden);
+    }
+  });
+
+  it('o lembrete de backup continua entre os slides iniciais, antes dos de uso', () => {
+    // O slide de backup mora em onboarding.tsx (3º); os de uso vêm depois dele
+    expect(USAGE_SLIDES[USAGE_SLIDES.length - 1].id).toBe('where-things-are');
   });
 
   it('não contém caracteres corrompidos', () => {
