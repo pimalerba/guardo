@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Compass,
@@ -12,6 +12,11 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 import { UsageSlide, USAGE_SLIDES } from '@/utils/howToContent';
+import {
+  finishOnboarding,
+  getFinalButtonLabel,
+  getOnboardingMode,
+} from '@/utils/onboardingFlow';
 import { useAppTheme } from '@/theme';
 import { useCompleteOnboarding, useWindowClass } from '@/hooks';
 import { ClayButton, ClayCard } from '@/components/ui';
@@ -57,23 +62,33 @@ export default function OnboardingScreen() {
   const { maxFormWidth } = useWindowClass();
   const [stepIndex, setStepIndex] = useState(0);
   const completeMutation = useCompleteOnboarding();
+  // Aberta pelo menu Mais (?replay=1): só mostra os slides, sem gravar nada
+  const params = useLocalSearchParams<{ replay?: string }>();
+  const mode = getOnboardingMode(params.replay);
 
   const currentSlide = SLIDES[stepIndex];
   const IconComponent = currentSlide.icon;
   const isLast = stepIndex === SLIDES.length - 1;
+
+  // Primeira vez: grava a conclusão e vai para a Home. Rever: só fecha e volta.
+  const finish = () =>
+    finishOnboarding(mode, {
+      complete: () => completeMutation.mutateAsync(),
+      goHome: () => router.replace('/(tabs)'),
+      goBack: () =>
+        router.canGoBack() ? router.back() : router.replace('/(tabs)/more' as any),
+    });
 
   const handleNext = async () => {
     if (!isLast) {
       setStepIndex((prev) => prev + 1);
       return;
     }
-    await completeMutation.mutateAsync();
-    router.replace('/(tabs)');
+    await finish();
   };
 
   const handleSkip = async () => {
-    await completeMutation.mutateAsync();
-    router.replace('/(tabs)');
+    await finish();
   };
 
   return (
@@ -197,7 +212,7 @@ export default function OnboardingScreen() {
 
         <View style={styles.footer}>
           <ClayButton
-            title={isLast ? 'Começar a Usar o Guardô' : 'Próximo'}
+            title={isLast ? getFinalButtonLabel(mode) : 'Próximo'}
             onPress={handleNext}
             loading={completeMutation.isPending}
             size="lg"

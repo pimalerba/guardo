@@ -12,6 +12,7 @@ import {
   Repeat,
   Settings,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
 import {
@@ -23,6 +24,7 @@ import {
 } from '@/hooks';
 import { ClayCard } from '@/components/ui';
 import { formatCentsToBRL } from '@/utils/currency';
+import { GUIDE_MENU_ITEMS } from '@/utils/onboardingFlow';
 
 export default function MoreScreen() {
   const theme = useAppTheme();
@@ -306,41 +308,54 @@ export default function MoreScreen() {
           </View>
         </ClayCard>
 
-        <ClayCard
-          radius="xl"
-          onPress={() => router.push('/(tabs)/more/how-to' as any)}
-          style={styles.menuCard}
-        >
-          <View style={styles.menuRow}>
-            <View
-              style={[
-                styles.iconBox,
-                { backgroundColor: theme.colors.secondaryLight },
-              ]}
+        {/* Como usar o Guardô e, logo abaixo, Rever introdução */}
+        {GUIDE_MENU_ITEMS.map((item) => {
+          const GuideIcon = item.id === 'how-to' ? BookOpen : Sparkles;
+          return (
+            <ClayCard
+              key={item.id}
+              radius="xl"
+              onPress={() =>
+                router.push(
+                  (item.params
+                    ? { pathname: item.pathname, params: item.params }
+                    : item.pathname) as any
+                )
+              }
+              style={styles.menuCard}
             >
-              <BookOpen size={24} color={theme.colors.secondary} />
-            </View>
-            <View style={styles.textCol}>
-              <Text
-                style={[
-                  theme.typography.h3,
-                  { color: theme.colors.textPrimary },
-                ]}
-              >
-                Como usar o Guardô
-              </Text>
-              <Text
-                style={[
-                  theme.typography.bodySmall,
-                  { color: theme.colors.textSecondary },
-                ]}
-              >
-                Guia rápido de lançamentos, orçamento, cofrinhos e backup
-              </Text>
-            </View>
-            <ChevronRight size={20} color={theme.colors.textMuted} />
-          </View>
-        </ClayCard>
+              <View style={styles.menuRow}>
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: theme.colors.secondaryLight },
+                  ]}
+                >
+                  <GuideIcon size={24} color={theme.colors.secondary} />
+                </View>
+                <View style={styles.textCol}>
+                  <Text
+                    style={[
+                      theme.typography.h3,
+                      { color: theme.colors.textPrimary },
+                    ]}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text
+                    style={[
+                      theme.typography.bodySmall,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
+                    {item.description}
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={theme.colors.textMuted} />
+              </View>
+            </ClayCard>
+          );
+        })}
 
         <ClayCard variant="subtle" radius="xl" style={styles.infoCard}>
           <View style={styles.menuRow}>
