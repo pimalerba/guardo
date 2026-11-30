@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Página não encontrada — Guardô</title>
+  <meta name="description" content="Página não encontrada. Volte para o início do site do Guardô.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f2effa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#140f22" media="(prefers-color-scheme: dark)">
+  <!-- Esta página é servida em qualquer caminho inexistente; por isso os links relativos
+       precisam de uma base. Em github.io/<repo>/ a base é /<repo>/; em domínio próprio é /.
+       Aberta direto do disco (file://), nada é alterado e os links relativos funcionam. -->
+  <script>
+    (function () {
+      var l = location;
+      if (l.protocol === 'file:') return;
+      var base = '/';
+      if (/\.github\.io$/.test(l.hostname)) {
+        var seg = l.pathname.split('/')[1];
+        if (seg) base = '/' + seg + '/';
+      }
+      document.write('<base href="' + base + '">');
+    })();
+  </script>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <main class="wrap notfound">
+    <img src="assets/img/mascote-320.png" width="200" height="200" alt="Cofrinho roxo, o mascote do Guardô">
+    <h1>Página não encontrada</h1>
+    <p class="lead" style="margin-inline:auto">O endereço que você abriu não existe neste site.</p>
+    <p><a class="btn" href="index.html">Ir para o início</a></p>
+    <p lang="en">Page not found. <a href="en/index.html">Go to the English home page</a>.</p>
+  </main>
+</body>
+</html>

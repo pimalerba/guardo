@@ -1,9 +1,8 @@
 # Privacy Policy — Guardô
 
-> **Status:** DRAFT FOR DEVELOPER REVIEW  
-> **Last Updated:** October 27, 2026  
-> **Developer / Publisher:** `[DEVELOPER / COMPANY NAME]`  
-> **Privacy Contact:** `[CONTACT EMAIL, e.g., privacy@yourdomain.com]`  
+> **Last Updated:** November 29, 2026  
+> **Developer / Publisher:** Pietro Malerba  
+> **Privacy Contact:** contato.guardo@proton.me  
 
 ---
 
@@ -44,7 +43,9 @@ Guardô gives you full data sovereignty:
 
 ## 4. Operating System Permissions
 
-Guardô requests only minimal, isolated system permissions necessary for user-initiated actions:
+Guardô does not connect to the internet to send or receive your data. Some default Android permissions (such as internet access and vibration) are declared by technical components of the app, but Guardô does not use them to transmit any information.
+
+Apart from that, the only access Guardô asks you for is minimal and isolated, and is necessary for user-initiated actions:
 - **Files / Document Picker:** Triggered strictly when you choose to import a `.json` backup file or save an exported spreadsheet/PDF report.
 
 ---
@@ -70,5 +71,5 @@ We may update this policy periodically to reflect future software enhancements o
 
 If you have questions, feedback, or concerns regarding your privacy while using Guardô, please contact:
 
-- **Email:** `[INSERT SUPPORT / PRIVACY EMAIL]`
-- **Website:** `[INSERT REPOSITORY OR WEBSITE URL]`
+- **Email:** contato.guardo@proton.me
+- **Website:** https://pimalerba.github.io/guardo/

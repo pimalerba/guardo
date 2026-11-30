@@ -70,6 +70,15 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/site/",
+      "<rootDir>/site-referencias/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/site/",
+      "<rootDir>/site-referencias/"
+    ],
     "transform": {
       "^.+\\.(ts|tsx)$": "<rootDir>/jest-transformer.js"
     },

@@ -47,5 +47,5 @@ No painel do **Google Play Console**, na seção **Conteúdo do app** → **Segu
 
 ## 4. Declaração de Permissões no Android e iOS
 
-- **Android:** Não há permissões perigosas (*dangerous permissions*) solicitadas no `AndroidManifest.xml` (nem localização, nem contatos, nem microfone, nem câmera).
+- **Android:** Nenhuma permissão sensível de localização, contatos, microfone ou câmera é solicitada. Componentes técnicos do Expo declaram permissões padrão no `AndroidManifest.xml` do build (acesso à internet, vibração e, em versões antigas do Android, leitura e gravação de armazenamento), que o Guardô não utiliza para transmitir informações. Confira o manifest final do build antes de responder ao formulário da Google Play.
 - **iOS:** Nenhuma chave de autorização sensível no `Info.plist` (sem `NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription`, `NSUserTrackingUsageDescription`, etc.).

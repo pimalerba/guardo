@@ -5,10 +5,16 @@ on:
     branches:
       - main
       - '**'
+    paths-ignore:
+      - 'site/**'
+      - 'site-referencias/**'
   pull_request:
     branches:
       - main
       - '**'
+    paths-ignore:
+      - 'site/**'
+      - 'site-referencias/**'
 
 jobs:
   validate:

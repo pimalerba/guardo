@@ -266,7 +266,7 @@ App Review Notes:
 • Autenticação e Login: Este aplicativo é 100% offline e opera sem nenhum tipo de conta, login ou senha. O acesso é imediato logo após o onboarding.
 • Demonstração e Dados de Teste: Para avaliar o aplicativo com dados completos de orçamento, metas e gráficos já preenchidos, acesse a aba "Mais" -> "Ajustes" -> "Importar Backup" e selecione o arquivo de demonstração fornecido (ou crie transações manualmente através do botão central "+").
 • Conexão de Rede: O aplicativo não realiza chamadas de rede externas e não coleta dados do usuário (Data Not Collected).
-• Contato do Desenvolvedor: [INSERIR E-MAIL DE CONTATO]
+• Contato do Desenvolvedor: contato.guardo@proton.me
 ```
 
 ### 5.2 Google Play Console (Instruções de Acesso ao App)

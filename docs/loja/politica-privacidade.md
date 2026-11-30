@@ -1,9 +1,8 @@
 # Política de Privacidade — Guardô
 
-> **Status:** RASCUNHO PARA REVISÃO DO DESENVOLVEDOR  
-> **Última Atualização:** 27 de outubro de 2026  
-> **Desenvolvedor Responsável:** `[NOME DO DESENVOLVEDOR / EMPRESA]`  
-> **Contato para Privacidade:** `[E-MAIL DE CONTATO, ex.: contato@seudominio.com]`  
+> **Última Atualização:** 29 de novembro de 2026  
+> **Desenvolvedor Responsável:** Pietro Malerba  
+> **Contato para Privacidade:** contato.guardo@proton.me  
 
 ---
 
@@ -44,7 +43,9 @@ O Guardô oferece ferramentas para que você tenha controle absoluto e soberania
 
 ## 4. Permissões do Sistema Operacional
 
-O Guardô solicita apenas permissões técnicas estritamente necessárias para o seu funcionamento autônomo:
+O Guardô não se conecta à internet para enviar nem receber os dados do usuário. Algumas permissões padrão do Android (como acesso à internet e vibração) são declaradas por componentes técnicos do aplicativo, mas o Guardô não as utiliza para transmitir informações.
+
+Além disso, o único acesso que o Guardô solicita a você é o descrito abaixo, estritamente necessário para o seu funcionamento autônomo:
 - **Armazenamento / Acesso a Arquivos:** Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (`.json`) ou salvar um relatório exportado.
 
 ---
@@ -70,5 +71,5 @@ Podemos atualizar esta política periodicamente para refletir eventuais melhoria
 
 Para qualquer dúvida, sugestão ou esclarecimento sobre a privacidade do aplicativo Guardô, entre em contato:
 
-- **E-mail:** `[INSERIR E-MAIL DE SUPORTE / CONTATO]`
-- **Website:** `[INSERIR URL DO SITE OU REPOSITÓRIO GITHUB]`
+- **E-mail:** contato.guardo@proton.me
+- **Website:** https://pimalerba.github.io/guardo/
