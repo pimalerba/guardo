@@ -160,7 +160,7 @@ Subetapas da etapa 8:
 | 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Concluída |
 | 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
 | 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Concluída |
-| 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | `cartao-8-form-transacao` | Em andamento |
+| 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | `cartao-8-form-transacao` | Concluída |
 | 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
 
 Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: fatura vencida e não paga some
@@ -187,7 +187,8 @@ cofrinhos; relatório de um mês mostra a fatura que fecha.
   parcela."); trocar para Receita zera cartão, parcelas e repetição; ao editar uma ocorrência no
   cartão o cartão aparece só como informação, com a orientação de editar a regra em Recorrentes.
   Os avisos antigos ("ficam sempre na conta" e "não podem se repetir") saíram.
-- **Excluir a última ocorrência de uma regra a recria ao abrir o app:** a geração parte da última
+- **Excluir a última ocorrência de uma regra a recria ao abrir o app (para parar, é preciso
+  pausar ou excluir a regra em Recorrentes):** a geração parte da última
   ocorrência que existe, então a excluída volta (vale para a conta e para o cartão; confirmado em
   teste). Excluir uma ocorrência não encerra a regra; para parar, pausar ou excluir a regra em
   Recorrentes. Decidir se excluir a última deve pausar a regra ou guardar a data pulada.
