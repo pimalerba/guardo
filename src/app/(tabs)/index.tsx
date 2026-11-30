@@ -17,7 +17,6 @@ import {
   CreditCard as CreditCardIcon,
   PiggyBank,
   Plus,
-  Sparkles,
   Wallet,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
@@ -778,28 +777,16 @@ export default function HomeScreen() {
           ]}
         >
           <View style={styles.topHeader}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <View style={styles.brandBadge}>
-                <Sparkles size={14} color={theme.colors.primary} />
-                <Text
-                  style={[
-                    theme.typography.caption,
-                    { color: theme.colors.primary, marginLeft: 4 },
-                  ]}
-                >
-                  Guardô • 100% Local
-                </Text>
-              </View>
-              <Text
-                accessibilityRole="header"
-                style={[
-                  theme.typography.h1,
-                  { color: theme.colors.textPrimary },
-                ]}
-              >
-                Visão Geral
-              </Text>
-            </View>
+            <Text
+              accessibilityRole="header"
+              style={[
+                styles.headerTitle,
+                theme.typography.h1,
+                { color: theme.colors.textPrimary },
+              ]}
+            >
+              Visão Geral
+            </Text>
 
             <ClayButton
               title="Nova"
@@ -872,10 +859,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 14,
   },
-  brandBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 2,
+  headerTitle: {
+    flex: 1,
+    paddingRight: 10,
   },
   regularColumnsRow: {
     flexDirection: 'row',
