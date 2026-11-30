@@ -27,7 +27,7 @@ Este documento consolida o estado atual do aplicativo, sua arquitetura, decisõe
 | **Categorias** | Concluído | 8 categorias padrão com seed idempotente. Criação/edição customizada com ícones Lucide e cores. Proteção contra exclusão com reatribuição para "Outros". |
 | **Orçamento** | Concluído | Limite mensal por categoria (`AAAA-MM`). Barra de progresso com alertas aos 80% (atenção) e 100% (excedido). |
 | **Metas / Cofrinhos** | Concluído | Cofrinhos com valor-alvo e aportes/retiradas. Regra de saldo disponível: aportes reduzem o saldo em conta e retiradas o restauram. |
-| **Recorrentes** | Concluído | Tabela `recurring_rules` (migração 002). Frequências semanal, mensal e anual. Motor idempotente `computeOccurrences` e `RecurringRepository.generateDue`. Gerenciamento em tela dedicada. |
+| **Recorrentes** | Concluído | Tabela `recurring_rules` (migração 002). Frequências semanal, mensal e anual. Motor idempotente `computeOccurrences` e `RecurringRepository.generateDue`. Gerenciamento em tela dedicada. Despesas recorrentes podem ser lançadas no cartão (`recurring_rules.card_id`, migração 004). |
 | **Relatórios e Gráficos** | Concluído | Agregações SQL (`SUM`/`GROUP BY`). Gráfico Donut de despesas por categoria e Gráfico de Barras dos últimos 6 meses. |
 | **Exportação de Dados** | Concluído | Exportação CSV (compatível com Excel brasileiro, UTF-8 BOM, ponto-e-vírgula e proteção contra injeção de fórmulas) e Relatório em PDF via `expo-print`. |
 | **Backup JSON (v3)** | Concluído | Exportação e importação atômica em transação com validação de esquema Zod, checagem de FKs e rollback em caso de falha. |

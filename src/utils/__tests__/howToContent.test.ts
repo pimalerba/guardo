@@ -12,6 +12,7 @@ describe('Conteúdo do "Como usar"', () => {
         'recurring',
         'cards',
         'installments',
+        'card-subscriptions',
         'reports',
         'backup',
         'navigation',
@@ -38,6 +39,17 @@ describe('Conteúdo do "Como usar"', () => {
     const budgets = HOW_TO_SECTIONS.find((s) => s.id === 'budgets')!;
     expect(budgets.steps.join(' ')).toContain('80%');
     expect(budgets.steps.join(' ')).toContain('100%');
+  });
+
+  it('explica as assinaturas no cartão: como criar, fatura, troca de cartão, arquivado e como parar', () => {
+    const section = HOW_TO_SECTIONS.find((s) => s.id === 'card-subscriptions')!;
+    const text = section.steps.join(' ');
+    expect(text).toContain('Recorrentes');
+    expect(text).toContain('Nova Transação');
+    expect(text).toMatch(/fatura/);
+    expect(text).toMatch(/só para as próximas/);
+    expect(text).toMatch(/arquivado/);
+    expect(text).toMatch(/pause ou exclua a regra/);
   });
 
   it('define 1 ou 2 slides de uso para o onboarding', () => {

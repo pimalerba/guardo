@@ -83,7 +83,9 @@ export const RecurringRepository: IRecurringRepository = {
         COALESCE(c.icon, 'Tag') AS category_icon,
         COALESCE(c.color, '#6B6385') AS category_color,
         cc.name AS card_name,
-        cc.archived AS card_archived
+        cc.archived AS card_archived,
+        cc.closing_day AS card_closing_day,
+        (SELECT MAX(t.occurrence_date) FROM transactions t WHERE t.recurring_rule_id = r.id) AS last_occurrence_date
        FROM recurring_rules r
        LEFT JOIN categories c ON c.id = r.category_id
        LEFT JOIN credit_cards cc ON cc.id = r.card_id

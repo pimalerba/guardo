@@ -84,6 +84,30 @@ export function checkRuleLimit(input: RuleLimitInput): LimitCheck {
   return checkCardLimit(input.limitCents, input.openCents, counted);
 }
 
+/** Texto do campo da próxima data na lista de recorrentes. */
+export function getRuleNextDateText(
+  nextDate: string | null,
+  pausedByArchivedCard: boolean,
+  formatDate: (date: string) => string
+): string {
+  if (nextDate) return `Próxima: ${formatDate(nextDate)}`;
+  return pausedByArchivedCard ? 'Pausada' : 'Sem ocorrência futura';
+}
+
+export const DELETE_TRANSACTION_MESSAGE = 'Deseja realmente excluir esta transação?';
+
+export const DELETE_OCCURRENCE_NOTE =
+  'Para parar esta assinatura, pause ou exclua a regra em Recorrentes. Se você apagar só esta compra, ela pode voltar.';
+
+/** Mensagem da confirmação de exclusão; ocorrência de regra ganha a frase sobre a regra. */
+export function getDeleteConfirmMessage(
+  tx: { recurring_rule_id?: string | null } | null | undefined
+): string {
+  return tx?.recurring_rule_id
+    ? `${DELETE_TRANSACTION_MESSAGE}\n\n${DELETE_OCCURRENCE_NOTE}`
+    : DELETE_TRANSACTION_MESSAGE;
+}
+
 export interface RuleCardLike {
   card_id?: string | null;
   card_name?: string | null;

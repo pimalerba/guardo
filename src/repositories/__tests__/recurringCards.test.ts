@@ -34,6 +34,7 @@ const { BackupRepository } = require('../BackupRepository');
 const { validateBackupPayload } = require('@/utils/backup');
 const { getInvoiceMonth } = require('@/utils/invoice');
 const { checkRuleLimit, getRuleCardState } = require('@/utils/recurringCard');
+const { buildUpcomingBills } = require('@/utils/upcomingBills');
 
 function wrapSyncDb(syncDb: any): SQLite.SQLiteDatabase {
   const adapter = {
@@ -1293,6 +1294,153 @@ describe('Recorrentes no cartão', () => {
         expect(await cardTxs(onAccount.id)).toHaveLength(2);
         expect(await cardTxs(onCard.id)).toHaveLength(2);
       });
+    });
+  });
+
+  describe('Próximas Contas e acabamentos (8.5)', () => {
+    const rule5 = (extra: Record<string, unknown> = {}) =>
+      monthlyRule(10, '2026-09-10', { ...extra });
+
+    /** O que a Home faz: lê regras e faturas dos repositórios e monta a lista. */
+    async function homeList(today: string): Promise<any[]> {
+      return buildUpcomingBills({
+        today,
+        invoices: await CardInvoiceRepository.listUpcoming(today, 30),
+        rules: await RecurringRepository.list(),
+      });
+    }
+
+    it('sem duplicar: a ocorrência de hoje já gerada some do cálculo (conta e cartão)', async () => {
+      const onAccount = await RecurringRepository.create(
+        rule5({ category_id: 'cat-food', description: 'Conta' })
+      );
+      const onCard = await RecurringRepository.create(rule5({ card_id: card.id, description: 'Cartão' }));
+      await RecurringRepository.generateDue('2026-11-10'); // gera até hoje, inclusive o dia 10
+
+      const items = await homeList('2026-11-10');
+      const rules = items.filter((i) => i.kind === 'rule');
+      // Só as de 10/12; nada de 10/11 (já virou transação e fatura)
+      expect(rules.map((i) => [i.ruleId, i.date]).sort()).toEqual(
+        [
+          [onAccount.id, '2026-12-10'],
+          [onCard.id, '2026-12-10'],
+        ].sort()
+      );
+    });
+
+    it('antes de gerar, a de hoje aparece uma vez; depois de gerar, deixa de aparecer', async () => {
+      const r = await RecurringRepository.create(rule5({ category_id: 'cat-food' }));
+      await RecurringRepository.generateDue('2026-11-09');
+      let items = (await homeList('2026-11-10')).filter((i) => i.ruleId === r.id);
+      expect(items.map((i) => i.date)).toEqual(['2026-11-10', '2026-12-10']);
+      await RecurringRepository.generateDue('2026-11-10');
+      items = (await homeList('2026-11-10')).filter((i) => i.ruleId === r.id);
+      expect(items.map((i) => i.date)).toEqual(['2026-12-10']);
+    });
+
+    it('regra de cartão futura mostra o cartão e a fatura certa; arquivado some', async () => {
+      const r = await RecurringRepository.create(rule5({ card_id: card.id }));
+      await RecurringRepository.generateDue('2026-11-12');
+      let items = (await homeList('2026-11-12')).filter((i) => i.ruleId === r.id);
+      expect(items).toHaveLength(1);
+      expect(items[0].date).toBe('2026-12-10');
+      expect(items[0].note).toBe('No cartão Nubank · entra na fatura de dez/2026');
+      expect(items[0].cashOutflow).toBe(false);
+
+      await CardRepository.archive(card.id);
+      items = (await homeList('2026-11-12')).filter((i) => i.ruleId === r.id);
+      expect(items).toEqual([]);
+      await CardRepository.unarchive(card.id);
+      items = (await homeList('2026-11-12')).filter((i) => i.ruleId === r.id);
+      expect(items).toHaveLength(1);
+    });
+
+    it('a ocorrência de cartão depois de gerada aparece só dentro da fatura', async () => {
+      const r = await RecurringRepository.create(rule5({ card_id: card.id }));
+      await RecurringRepository.generateDue('2026-11-10');
+      // 10/11 saiu da lista calculada e está na fatura de novembro
+      const items = (await homeList('2026-11-10')).filter((i) => i.ruleId === r.id);
+      expect(items.map((i) => i.date)).toEqual(['2026-12-10']);
+      const nov = await CardInvoiceRepository.getInvoice(card.id, '2026-11', '2026-11-10');
+      expect(nov.purchases.filter((p: any) => p.recurring_rule_id === r.id)).toHaveLength(1);
+    });
+
+    it('fatura vencida e não paga continua na lista como vencida e some ao pagar', async () => {
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 20000,
+        date: '2026-10-05',
+        card_id: card.id,
+      }); // fatura de out: fecha 20/10, vence 27/10
+
+      // Em 10/11 venceu há 14 dias
+      let items = (await homeList('2026-11-10')).filter((i) => i.kind === 'invoice');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ overdue: true, amount_cents: 20000 });
+      expect(items[0].subtitle).toBe('Fatura de out/2026 • venceu em 27/10/2026');
+
+      // Antes de vencer não está marcada
+      items = (await homeList('2026-10-21')).filter((i) => i.kind === 'invoice');
+      expect(items[0].overdue).toBe(false);
+
+      await CardInvoiceRepository.payInvoice({
+        card_id: card.id,
+        invoice_month: '2026-10',
+        amount_cents: 20000,
+        paid_date: '2026-11-10',
+      });
+      expect(
+        (await homeList('2026-11-10')).filter((i) => i.kind === 'invoice')
+      ).toEqual([]);
+    });
+
+    it('fatura a vencer em até 30 dias continua como antes; mais longe não entra', async () => {
+      await TransactionRepository.create({
+        category_id: 'cat-food',
+        type: 'expense',
+        amount_cents: 9000,
+        date: '2026-10-05',
+        card_id: card.id,
+      });
+      const near = await CardInvoiceRepository.listUpcoming('2026-10-01', 30);
+      expect(near.map((u: any) => [u.invoice_month, u.overdue])).toEqual([['2026-10', false]]);
+      const far = await CardInvoiceRepository.listUpcoming('2026-08-01', 30);
+      expect(far).toEqual([]);
+    });
+
+    it('a lista de recorrentes traz a última ocorrência gerada e o cartão', async () => {
+      const r = await RecurringRepository.create(rule5({ card_id: card.id }));
+      const before = (await RecurringRepository.list()).find((x: any) => x.id === r.id);
+      expect(before.last_occurrence_date).toBeNull();
+      await RecurringRepository.generateDue('2026-11-10');
+      const after = (await RecurringRepository.list()).find((x: any) => x.id === r.id);
+      expect(after.last_occurrence_date).toBe('2026-11-10');
+      expect(after.card_closing_day).toBe(20);
+      await CardRepository.archive(card.id);
+      const paused = (await RecurringRepository.list()).find((x: any) => x.id === r.id);
+      expect(getRuleCardState(paused).pausedByArchivedCard).toBe(true);
+    });
+
+    it('apagar cartão com regra continua bloqueado, com mensagem clara e a opção de arquivar', async () => {
+      const lonely = await CardRepository.create({
+        name: 'Só regra',
+        limit_cents: 100000,
+        closing_day: 10,
+        due_day: 15,
+      });
+      await RecurringRepository.create(rule5({ card_id: lonely.id }));
+      let message = '';
+      try {
+        await CardRepository.delete(lonely.id);
+      } catch (err: any) {
+        message = err.message;
+        expect(err.code).toBe('CARD_IN_USE');
+      }
+      expect(message).toContain('regras recorrentes');
+      expect(message).toContain('Exclua as regras ou troque o cartão delas em Recorrentes');
+      expect(message).toContain('arquive o cartão');
+      expect(await CardRepository.getById(lonely.id)).not.toBeNull();
     });
   });
 

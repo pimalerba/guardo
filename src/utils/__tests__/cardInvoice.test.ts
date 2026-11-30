@@ -9,6 +9,7 @@ import {
   getClosingDate,
   getDueDate,
   getInvoiceStatus,
+  listInvoicesDueOrOverdue,
   listInvoicesDueWithin,
   pickFocusInvoiceMonth,
 } from '@/utils/cardInvoice';
@@ -202,6 +203,30 @@ describe('Fatura em destaque e vencimentos próximos', () => {
     expect(
       listInvoicesDueWithin(card, paid, '2026-11-01', 40).map((u) => u.invoiceMonth)
     ).toEqual(['2026-11']);
+  });
+
+  it('fatura vencida e não paga continua na lista, marcada como vencida, e some quando paga', () => {
+    const all = computeAllInvoiceTotals(card, purchases, []);
+    // Em 07/11 a de outubro (vence 05/11) está vencida; a de novembro vence em 05/12
+    const list = listInvoicesDueOrOverdue(card, all, '2026-11-07', 30);
+    expect(list.map((u) => [u.invoiceMonth, u.overdue])).toEqual([
+      ['2026-10', true],
+      ['2026-11', false],
+    ]);
+    // No dia do vencimento ainda não está vencida
+    expect(listInvoicesDueOrOverdue(card, all, '2026-11-05', 30)[0].overdue).toBe(false);
+    // Paga: some
+    const paid = computeAllInvoiceTotals(card, purchases, [pay('2026-10', 10000)]);
+    expect(listInvoicesDueOrOverdue(card, paid, '2026-11-07', 30).map((u) => u.invoiceMonth)).toEqual([
+      '2026-11',
+    ]);
+    // Paga em parte continua aparecendo, com o saldo restante
+    const partial = computeAllInvoiceTotals(card, purchases, [pay('2026-10', 4000)]);
+    expect(listInvoicesDueOrOverdue(card, partial, '2026-11-07', 30)[0]).toMatchObject({
+      invoiceMonth: '2026-10',
+      toPayCents: 6000,
+      overdue: true,
+    });
   });
 
   it('vencimento na virada de ano entra na janela de 30 dias', () => {

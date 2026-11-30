@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router, useScrollToTop } from 'expo-router';
+import { router, useLocalSearchParams, useScrollToTop } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -66,6 +66,7 @@ import {
   checkRuleLimit,
   getRuleCardOptions,
   getRuleCardState,
+  getRuleNextDateText,
   normalizeRuleCardId,
   RULE_CARD_CHANGE_NOTE,
   RULE_CARD_NOTE,
@@ -98,6 +99,9 @@ export default function RecurringScreen() {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  // Vindo da Home (Próximas Contas): abre a regra tocada, uma vez por regra
+  const { ruleId: ruleIdParam } = useLocalSearchParams<{ ruleId?: string }>();
+  const openedFromParamRef = useRef<string | null>(null);
 
   const {
     data: rules = [],
@@ -215,6 +219,16 @@ export default function RecurringScreen() {
     });
     setModalVisible(true);
   };
+
+  useEffect(() => {
+    if (!ruleIdParam || openedFromParamRef.current === ruleIdParam) return;
+    const target = rules.find((r) => r.id === ruleIdParam);
+    if (!target) return;
+    openedFromParamRef.current = ruleIdParam;
+    openModalForEdit(target);
+    // openModalForEdit só usa o estado do formulário; reabrir é controlado pelo ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ruleIdParam, rules]);
 
   const onSubmit = async (values: RecurringRuleFormData) => {
     try {
@@ -568,9 +582,7 @@ export default function RecurringScreen() {
                         { color: theme.colors.textSecondary, marginLeft: 6 },
                       ]}
                     >
-                      {nextDate
-                        ? `Próxima: ${formatDateShortPtBR(nextDate)}`
-                        : 'Sem ocorrência futura'}
+                      {getRuleNextDateText(nextDate, pausedByCard, formatDateShortPtBR)}
                     </Text>
                   </View>
 

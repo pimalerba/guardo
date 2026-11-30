@@ -91,6 +91,8 @@ export interface UpcomingCardInvoice {
   invoice_month: string;
   to_pay_cents: number;
   due_date: string;
+  /** Fatura que já venceu e ainda tem valor a pagar. */
+  overdue: boolean;
 }
 
 export interface TransactionWithCategory extends Transaction {
@@ -126,6 +128,10 @@ export interface RecurringRuleWithCategory extends RecurringRule {
   card_name?: string | null;
   /** 1 quando o cartão da regra está arquivado (a regra fica pausada). */
   card_archived?: number | null;
+  /** Dia de fechamento do cartão da regra (para saber em que fatura a ocorrência entra). */
+  card_closing_day?: number | null;
+  /** Data da última ocorrência já gerada (nulo se ainda não gerou nenhuma). */
+  last_occurrence_date?: string | null;
 }
 
 export interface Budget {

@@ -16,6 +16,7 @@ import { TransactionWithCategory } from '@/types';
 import { formatCentsToBRL } from '@/utils/currency';
 import { hapticSwipeAction } from '@/utils/haptics';
 import { formatInstallmentMark } from '@/utils/installments';
+import { getDeleteConfirmMessage } from '@/utils/recurringCard';
 import { DynamicIcon } from '@/utils/icons';
 import { ClayCard } from '@/components/ui';
 
@@ -63,7 +64,7 @@ export function TransactionRow({
     }
     Alert.alert(
       'Excluir transação',
-      'Deseja realmente excluir esta transação?',
+      getDeleteConfirmMessage(transaction),
       [
         { text: 'Cancelar', style: 'cancel' },
         {

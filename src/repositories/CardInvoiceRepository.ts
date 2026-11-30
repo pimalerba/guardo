@@ -20,7 +20,7 @@ import {
   getClosingDate,
   getDueDate,
   getInvoiceStatus,
-  listInvoicesDueWithin,
+  listInvoicesDueOrOverdue,
   pickFocusInvoiceMonth,
 } from '@/utils/cardInvoice';
 import { formatCentsToBRL } from '@/utils/currency';
@@ -243,13 +243,14 @@ export const CardInvoiceRepository: ICardInvoiceRepository = {
       const purchases = await loadPurchaseSlices(db, card.id);
       const payments = await loadPayments(db, card.id);
       const all = computeAllInvoiceTotals(card, purchases, payments);
-      for (const inv of listInvoicesDueWithin(card, all, today, days)) {
+      for (const inv of listInvoicesDueOrOverdue(card, all, today, days)) {
         items.push({
           card_id: card.id,
           card_name: card.name,
           invoice_month: inv.invoiceMonth,
           to_pay_cents: inv.toPayCents,
           due_date: inv.dueDate,
+          overdue: inv.overdue,
         });
       }
     }

@@ -2,7 +2,9 @@ import { CreditCard } from '@/types';
 import {
   checkRuleLimit,
   getRuleCardOptions,
+  getDeleteConfirmMessage,
   getRuleCardState,
+  getRuleNextDateText,
   normalizeRuleCardId,
   RULE_CARD_CHANGE_NOTE,
   RULE_CARD_NOTE,
@@ -122,6 +124,37 @@ describe('Aviso de limite da regra', () => {
     expect(
       checkRuleLimit({ limitCents: 100000, openCents: 95000, amountCents: 10000, currentRuleAmountCents: null }).exceeds
     ).toBe(true);
+  });
+});
+
+describe('Campo da próxima data na lista de recorrentes', () => {
+  const fmt = (d: string) => d.split('-').reverse().join('/');
+
+  it('regra pausada por cartão arquivado mostra "Pausada" no lugar de "Sem ocorrência futura"', () => {
+    expect(getRuleNextDateText(null, true, fmt)).toBe('Pausada');
+  });
+
+  it('regra comum sem próxima data mantém "Sem ocorrência futura"; com data mostra a data', () => {
+    expect(getRuleNextDateText(null, false, fmt)).toBe('Sem ocorrência futura');
+    expect(getRuleNextDateText('2026-12-10', false, fmt)).toBe('Próxima: 10/12/2026');
+  });
+});
+
+describe('Confirmação ao excluir uma transação', () => {
+  it('ocorrência de regra ganha a frase sobre pausar ou excluir a regra', () => {
+    const msg = getDeleteConfirmMessage({ recurring_rule_id: 'r1' });
+    expect(msg).toContain('Deseja realmente excluir esta transação?');
+    expect(msg).toContain(
+      'Para parar esta assinatura, pause ou exclua a regra em Recorrentes. Se você apagar só esta compra, ela pode voltar.'
+    );
+  });
+
+  it('transação comum, parcela e sem dados mantêm a mensagem de antes', () => {
+    expect(getDeleteConfirmMessage({ recurring_rule_id: null })).toBe(
+      'Deseja realmente excluir esta transação?'
+    );
+    expect(getDeleteConfirmMessage({})).toBe('Deseja realmente excluir esta transação?');
+    expect(getDeleteConfirmMessage(undefined)).toBe('Deseja realmente excluir esta transação?');
   });
 });
 
