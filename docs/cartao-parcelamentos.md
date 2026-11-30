@@ -151,7 +151,7 @@ Valores monetários sempre em centavos (inteiro), como no restante do app.
 | 5 | Parcelamento (geração, centavos, edição e exclusão em 3 modos) | `cartao-5-parcelamento` | Concluída |
 | 6 | Orçamento, relatórios e exportação CSV e PDF | `cartao-6-exportacao` | Concluída |
 | 7 | Backup versão 3 (exportar, importar, validar; continua importando v1 e v2) | `cartao-7-backup` | Concluída |
-| 8 | Opcional: recorrentes no cartão (subetapas abaixo) | | Em andamento |
+| 8 | Opcional: recorrentes no cartão (subetapas abaixo) | | Concluída |
 
 Subetapas da etapa 8:
 
@@ -161,11 +161,12 @@ Subetapas da etapa 8:
 | 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
 | 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Concluída |
 | 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | `cartao-8-form-transacao` | Concluída |
-| 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | `cartao-8-acabamento` | Em andamento |
+| 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | `cartao-8-acabamento` | Concluída |
 
-Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: data do seletor em inglês; saldo
-do PDF sem cofrinhos; relatório de um mês mostra a fatura que fecha; gráfico de 6 meses; excluir a
-última ocorrência de uma regra a recria.
+Todas as etapas (1 a 8) estão concluídas. Restam só as pendências pequenas abaixo: seletor de data
+em inglês; gráfico de 6 meses; saldo do PDF sem cofrinhos; relatório de um mês mostra a fatura que
+fecha; cards de Despesas com parcelas de data futura; excluir a última ocorrência de uma regra a
+recria.
 
 ## Pendências para depois
 - ~~**"Sem ocorrência futura" em regra pausada por cartão arquivado**~~ Resolvido na 8.5: a lista
