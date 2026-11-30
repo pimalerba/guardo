@@ -7,10 +7,13 @@ import {
 import {
   CardRepository,
   CreateCardInput,
+  RecurringRepository,
   UpdateCardInput,
 } from '@/repositories';
 import { CreditCard } from '@/types';
 import { CardsList, removeCardFromList, upsertCardInList } from '@/utils/cards';
+import { getTodayISO } from '@/utils/date';
+import { invalidateCardDerived } from './useCardInvoices';
 import { queryKeys } from './queryKeys';
 
 /**
@@ -76,15 +79,31 @@ export function useArchiveCard() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => CardRepository.archive(id),
-    onSuccess: (card) => putCardInCache(queryClient, card),
+    onSuccess: (card) => {
+      putCardInCache(queryClient, card);
+      // As regras deste cartão passam a aparecer como pausadas.
+      queryClient.invalidateQueries({ queryKey: queryKeys.recurring.all });
+    },
   });
 }
 
 export function useUnarchiveCard() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => CardRepository.unarchive(id),
-    onSuccess: (card) => putCardInCache(queryClient, card),
+    mutationFn: async (id: string) => {
+      const card = await CardRepository.unarchive(id);
+      // As regras do cartão voltam a gerar: o atraso (até 24 por regra) entra agora.
+      await RecurringRepository.generateDue(getTodayISO());
+      return card;
+    },
+    onSuccess: (card) => {
+      putCardInCache(queryClient, card);
+      queryClient.invalidateQueries({ queryKey: queryKeys.recurring.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
+    },
   });
 }
 

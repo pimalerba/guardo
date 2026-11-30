@@ -118,6 +118,8 @@ export const recurringRuleFormSchema = z.object({
       'Data de término inválida. Use AAAA-MM-DD.'
     ),
   is_active: z.number().int().min(0).max(1).default(1),
+  /** Cartão da regra (só despesa); nulo é a conta. */
+  card_id: z.string().nullable().optional(),
 });
 
 export type RecurringRuleFormData = z.infer<typeof recurringRuleFormSchema>;

@@ -4,6 +4,8 @@ import {
   RecurringRepository,
   UpdateRecurringRuleInput,
 } from '@/repositories';
+import { getTodayISO } from '@/utils/date';
+import { invalidateCardDerived } from './useCardInvoices';
 import { queryKeys } from './queryKeys';
 
 export function useRecurringRules() {
@@ -25,12 +27,21 @@ export function useCreateRecurringRule() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: CreateRecurringRuleInput) =>
-      RecurringRepository.create(input),
+    mutationFn: async (input: CreateRecurringRuleInput) => {
+      const rule = await RecurringRepository.create(input);
+      // Regra no cartão: a ocorrência de hoje (ou atrasada) já entra na fatura agora,
+      // sem esperar a próxima abertura do app. Regras da conta seguem como antes.
+      if (rule.card_id) {
+        await RecurringRepository.generateDue(getTodayISO());
+      }
+      return rule;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.recurring.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
     },
   });
 }
@@ -66,6 +77,7 @@ export function useUpdateRecurringRule() {
       queryClient.invalidateQueries({ queryKey: queryKeys.recurring.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      invalidateCardDerived(queryClient);
     },
   });
 }
