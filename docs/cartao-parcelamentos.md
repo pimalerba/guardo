@@ -159,7 +159,7 @@ Subetapas da etapa 8:
 |---|----------|--------|--------|
 | 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Concluída |
 | 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
-| 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Em andamento |
+| 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Concluída |
 | 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | | Pendente |
 | 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
 
@@ -168,6 +168,13 @@ de Próximas Contas; texto cortado na Home; data do seletor em inglês; saldo do
 cofrinhos; relatório de um mês mostra a fatura que fecha.
 
 ## Pendências para depois
+- **"Sem ocorrência futura" em regra pausada por cartão arquivado:** a lista de recorrentes mostra
+  esse texto no campo da próxima data de uma regra pausada porque o cartão está arquivado. Trocar
+  por algo como "Volta ao desarquivar o cartão" (pequeno ajuste).
+- **Decisão da 8.3 (geração na hora):** ao salvar uma regra com cartão, o app gera na hora as
+  ocorrências devidas (a primeira cai na fatura certa), em vez de esperar a próxima abertura do
+  app; o mesmo vale ao desarquivar um cartão (o atraso de suas regras, até 24 por regra, entra
+  na hora). Regras da conta continuam gerando só ao abrir o app.
 - ~~**Lista de recorrentes sem o cartão (8.3)**~~ Feito na 8.3: a lista mostra o selo do cartão e
   "Pausada: cartão arquivado" (atenuada, ainda editável); o formulário tem "Pagar com" (só
   despesa, com cartão ativo; receita volta para Conta), os avisos de fatura e de "próximas
