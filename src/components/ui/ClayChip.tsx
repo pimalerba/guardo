@@ -23,6 +23,8 @@ export interface ClayChipProps {
   accentColor?: string;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  /** Chip atenuado que não responde ao toque (mantém o valor selecionado visível). */
+  disabled?: boolean;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -35,6 +37,7 @@ export function ClayChip({
   accentColor,
   style,
   accessibilityLabel,
+  disabled = false,
 }: ClayChipProps) {
   const theme = useAppTheme();
   const { reduceMotion } = useAccessibilityPreferences();
@@ -51,10 +54,10 @@ export function ClayChip({
   return (
     <AnimatedPressable
       onPress={onPress}
-      disabled={!onPress}
+      disabled={!onPress || disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
       onPressIn={() => {
         if (onPress && !reduceMotion) {
           scale.value = withSpring(0.94, { damping: 14, stiffness: 320 });
@@ -88,6 +91,7 @@ export function ClayChip({
         },
         animatedStyle,
         style,
+        disabled ? { opacity: 0.45 } : null,
       ]}
     >
       {icon ? <View style={styles.iconSlot}>{icon}</View> : null}

@@ -74,6 +74,19 @@ import {
 } from '@/utils/installments';
 import { getWeekdayYMD, parseYMD } from '@/utils/recurring';
 import {
+  applyCardChange,
+  applyInstallmentChange,
+  applyRepeatChange,
+  applyTypeChange,
+  CreateChoices,
+  getOccurrenceCardInfo,
+  getRepeatInstallmentUi,
+  getRepeatPreview,
+  NOTE_RECURRING_CARD_FIXED,
+  RepeatFrequency,
+  resolveCreateKind,
+} from '@/utils/transactionFormRules';
+import {
   hapticBudgetExceeded,
   hapticTransactionSaved,
 } from '@/utils/haptics';
@@ -102,9 +115,7 @@ export default function TransactionFormScreen() {
   const updateInstallmentMutation = useUpdateInstallmentGroup();
   const deleteInstallmentsMutation = useDeleteInstallments();
 
-  const [repeatFrequency, setRepeatFrequency] = useState<
-    'never' | 'weekly' | 'monthly' | 'yearly'
-  >('never');
+  const [repeatFrequency, setRepeatFrequency] = useState<RepeatFrequency>('never');
   const [repeatEndDate, setRepeatEndDate] = useState<string>('');
   // Parcelamento: número de parcelas ao lançar e modo ao editar ou excluir uma parcela.
   const [installmentCount, setInstallmentCount] = useState<number>(MIN_INSTALLMENTS);
@@ -169,6 +180,26 @@ export default function TransactionFormScreen() {
     !isLockedPurchase &&
     (!isInstallmentTx || canEditInstallmentMoney);
   const selectedCard = cardOptions.find((c) => c.id === selectedCardId) ?? null;
+
+  // Ocorrência de regra no cartão: o cartão aparece só como informação (muda pela regra).
+  const occurrenceCardInfo = getOccurrenceCardInfo(existingTx, cardsList);
+
+  // Cartão, parcelas e repetição se combinam por regras puras (testadas à parte):
+  // cada toque calcula o conjunto novo e grava tudo de uma vez, sem efeitos em cascata.
+  const currentChoices: CreateChoices = {
+    type: selectedType,
+    cardId: selectedCardId,
+    installmentCount,
+    repeat: repeatFrequency,
+  };
+  const applyChoices = (next: CreateChoices) => {
+    setValue('type', next.type);
+    setValue('card_id', next.cardId);
+    setInstallmentCount(next.installmentCount);
+    setRepeatFrequency(next.repeat);
+  };
+  const repeatUi = getRepeatInstallmentUi(repeatFrequency, installmentCount);
+  const repeatPreview = getRepeatPreview(repeatFrequency, selectedDate);
 
   // Aviso (sem bloquear) quando a compra passa do limite disponível do cartão.
   // Compara o TOTAL da compra com o limite disponível.
@@ -256,12 +287,6 @@ export default function TransactionFormScreen() {
   }, [selectedCardId, selectedType, installmentCount]);
 
   useEffect(() => {
-    if (selectedCardId && repeatFrequency !== 'never') {
-      setRepeatFrequency('never');
-    }
-  }, [selectedCardId, repeatFrequency]);
-
-  useEffect(() => {
     if (!selectedCategoryId && filteredCategories.length > 0) {
       setValue('category_id', filteredCategories[0].id);
     } else if (
@@ -346,7 +371,13 @@ export default function TransactionFormScreen() {
           installments: installmentCount,
           date: values.date,
         });
-      } else if (repeatFrequency === 'never' || values.card_id) {
+      } else if (
+        resolveCreateKind({
+          cardId: values.card_id ?? null,
+          installmentCount,
+          repeat: repeatFrequency,
+        }) === 'single'
+      ) {
         await createMutation.mutateAsync(values);
       } else {
         const parsedDate = parseYMD(values.date);
@@ -361,12 +392,15 @@ export default function TransactionFormScreen() {
             type: values.type,
             amount_cents: values.amount_cents,
             description: values.description?.trim() || null,
-            frequency: repeatFrequency,
+            // Aqui a repetição nunca é "never" (resolveCreateKind já tratou esse caso)
+            frequency: repeatFrequency as Exclude<RepeatFrequency, 'never'>,
             day_of_month: dayOfMonth,
             weekday,
             start_date: values.date,
             end_date: repeatEndDate.trim() || null,
             is_active: 1,
+            // Despesa no cartão com repetição: a regra e a primeira ocorrência vão para o cartão
+            card_id: values.type === 'expense' ? values.card_id ?? null : null,
           },
           firstOccurrenceDate: values.date,
         });
@@ -581,7 +615,7 @@ export default function TransactionFormScreen() {
                 }
               />
             }
-            onPress={() => setValue('type', 'expense')}
+            onPress={() => applyChoices(applyTypeChange(currentChoices, 'expense'))}
             style={styles.typeChip}
           />
           <ClayChip
@@ -598,7 +632,7 @@ export default function TransactionFormScreen() {
                 }
               />
             }
-            onPress={() => setValue('type', 'income')}
+            onPress={() => applyChoices(applyTypeChange(currentChoices, 'income'))}
             style={styles.typeChip}
           />
         </View>
@@ -840,7 +874,7 @@ export default function TransactionFormScreen() {
                         }
                       />
                     }
-                    onPress={() => setValue('card_id', null)}
+                    onPress={() => applyChoices(applyCardChange(currentChoices, null))}
                     style={styles.payWithChip}
                   />
                 )}
@@ -858,7 +892,7 @@ export default function TransactionFormScreen() {
                           color={isSelected ? '#FFFFFF' : theme.colors.primary}
                         />
                       }
-                      onPress={() => setValue('card_id', card.id)}
+                      onPress={() => applyChoices(applyCardChange(currentChoices, card.id))}
                       style={styles.payWithChip}
                     />
                   );
@@ -878,16 +912,28 @@ export default function TransactionFormScreen() {
                   <View style={styles.stepperRow}>
                     <Pressable
                       onPress={() =>
-                        setInstallmentCount((n) => Math.max(MIN_INSTALLMENTS, n - 1))
+                        applyChoices(
+                          applyInstallmentChange(
+                            currentChoices,
+                            installmentCount - 1,
+                            MIN_INSTALLMENTS,
+                            MAX_INSTALLMENTS
+                          )
+                        )
                       }
-                      disabled={installmentCount <= MIN_INSTALLMENTS}
+                      disabled={
+                        repeatUi.installmentsDisabled || installmentCount <= MIN_INSTALLMENTS
+                      }
                       accessibilityRole="button"
                       accessibilityLabel="Menos uma parcela"
                       style={[
                         styles.stepperBtn,
                         {
                           backgroundColor: theme.colors.surface,
-                          opacity: installmentCount <= MIN_INSTALLMENTS ? 0.4 : 1,
+                          opacity:
+                            repeatUi.installmentsDisabled || installmentCount <= MIN_INSTALLMENTS
+                              ? 0.4
+                              : 1,
                         },
                       ]}
                     >
@@ -912,22 +958,46 @@ export default function TransactionFormScreen() {
                     </View>
                     <Pressable
                       onPress={() =>
-                        setInstallmentCount((n) => Math.min(MAX_INSTALLMENTS, n + 1))
+                        applyChoices(
+                          applyInstallmentChange(
+                            currentChoices,
+                            installmentCount + 1,
+                            MIN_INSTALLMENTS,
+                            MAX_INSTALLMENTS
+                          )
+                        )
                       }
-                      disabled={installmentCount >= MAX_INSTALLMENTS}
+                      disabled={
+                        repeatUi.installmentsDisabled || installmentCount >= MAX_INSTALLMENTS
+                      }
                       accessibilityRole="button"
                       accessibilityLabel="Mais uma parcela"
                       style={[
                         styles.stepperBtn,
                         {
                           backgroundColor: theme.colors.surface,
-                          opacity: installmentCount >= MAX_INSTALLMENTS ? 0.4 : 1,
+                          opacity:
+                            repeatUi.installmentsDisabled || installmentCount >= MAX_INSTALLMENTS
+                              ? 0.4
+                              : 1,
                         },
                       ]}
                     >
                       <Plus size={20} color={theme.colors.textPrimary} />
                     </Pressable>
                   </View>
+                  {repeatUi.installmentsNote ? (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={[
+                        theme.typography.caption,
+                        styles.cardHint,
+                        { color: theme.colors.textSecondary },
+                      ]}
+                    >
+                      {repeatUi.installmentsNote}
+                    </Text>
+                  ) : null}
                 </>
               ) : null}
               {installmentPreview ? (
@@ -952,9 +1022,9 @@ export default function TransactionFormScreen() {
                     { color: theme.colors.textSecondary },
                   ]}
                 >
-                  Compra de {formatDateShortPtBR(selectedDate)} entra na fatura
-                  de {invoicePreview.label}. O valor só sai da conta quando a
-                  fatura for paga.
+                  {repeatPreview
+                    ? `${repeatPreview}. A primeira ocorrência, de ${formatDateShortPtBR(selectedDate)}, entra na fatura de ${invoicePreview.label}. O valor só sai da conta quando a fatura for paga.`
+                    : `Compra de ${formatDateShortPtBR(selectedDate)} entra na fatura de ${invoicePreview.label}. O valor só sai da conta quando a fatura for paga.`}
                 </Text>
               ) : null}
               {limitCheck?.exceeds ? (
@@ -970,7 +1040,9 @@ export default function TransactionFormScreen() {
                   >
                     {installmentCount > MIN_INSTALLMENTS
                       ? 'O total desta compra parcelada passa do limite disponível do cartão ('
-                      : 'Esta compra passa do limite disponível do cartão ('}
+                      : repeatPreview
+                        ? 'A primeira ocorrência passa do limite disponível do cartão ('
+                        : 'Esta compra passa do limite disponível do cartão ('}
                     {formatCentsToBRL(Math.max(0, limitCheck.availableCents))}{' '}
                     disponível). Você ainda pode lançá-la.
                   </Text>
@@ -979,32 +1051,52 @@ export default function TransactionFormScreen() {
             </>
           ) : null}
 
-          {isRecurringTx && selectedType === 'expense' && cardOptions.length > 0 ? (
-            <Text
-              style={[
-                theme.typography.caption,
-                styles.cardHint,
-                { color: theme.colors.textSecondary },
-              ]}
-            >
-              Transações recorrentes ficam sempre na conta.
-            </Text>
+          {occurrenceCardInfo ? (
+            <>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  styles.sectionLabel,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Cartão
+              </Text>
+              <View
+                accessible
+                accessibilityLabel={`Cartão ${occurrenceCardInfo.cardName}`}
+                style={[styles.cardInfoRow, { backgroundColor: theme.colors.primaryLight }]}
+              >
+                <CreditCardIcon size={16} color={theme.colors.primary} />
+                <Text
+                  style={[
+                    theme.typography.bodySmall,
+                    {
+                      color: theme.colors.textPrimary,
+                      marginLeft: 8,
+                      flexShrink: 1,
+                      fontFamily: theme.fontFamilies.bold,
+                    },
+                  ]}
+                >
+                  {occurrenceCardInfo.archived
+                    ? `${occurrenceCardInfo.cardName} (arquivado)`
+                    : occurrenceCardInfo.cardName}
+                </Text>
+              </View>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.cardHint,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {NOTE_RECURRING_CARD_FIXED}
+              </Text>
+            </>
           ) : null}
 
-          {!isEditing && selectedCardId ? (
-            <Text
-              style={[
-                theme.typography.caption,
-                styles.cardHint,
-                { color: theme.colors.textSecondary, marginTop: 12 },
-              ]}
-            >
-              Compras no cartão não podem se repetir. Para uma despesa
-              recorrente, escolha Conta.
-            </Text>
-          ) : null}
-
-          {!isEditing && !selectedCardId ? (
+          {!isEditing ? (
             <>
               <Text
                 style={[
@@ -1043,13 +1135,28 @@ export default function TransactionFormScreen() {
                             />
                           ) : undefined
                         }
-                        onPress={() => setRepeatFrequency(freq)}
+                        onPress={() =>
+                          applyChoices(applyRepeatChange(currentChoices, freq))
+                        }
+                        disabled={repeatUi.repeatDisabled}
                         style={styles.repeatChip}
                       />
                     );
                   }
                 )}
               </View>
+              {repeatUi.repeatNote ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[
+                    theme.typography.caption,
+                    styles.cardHint,
+                    { color: theme.colors.textSecondary },
+                  ]}
+                >
+                  {repeatUi.repeatNote}
+                </Text>
+              ) : null}
 
               {repeatFrequency !== 'never' ? (
                 <View style={{ marginTop: 10 }}>
@@ -1172,6 +1279,14 @@ const styles = StyleSheet.create({
   },
   cardHint: {
     marginLeft: 4,
+    marginBottom: 6,
+  },
+  cardInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
     marginBottom: 6,
   },
   // Seletor de parcelas: botões grandes de mais e menos e o valor no meio,

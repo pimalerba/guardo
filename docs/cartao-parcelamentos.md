@@ -160,7 +160,7 @@ Subetapas da etapa 8:
 | 8.1 | Dados e geração (migração 004, repositórios, `generateDue`) | `cartao-8-dados` | Concluída |
 | 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
 | 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Concluída |
-| 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | | Pendente |
+| 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | `cartao-8-form-transacao` | Em andamento |
 | 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
 
 Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: fatura vencida e não paga some
@@ -181,8 +181,16 @@ cofrinhos; relatório de um mês mostra a fatura que fecha.
   ocorrências" e o aviso de limite depois de salvar (sem bloquear; regra já existente no mesmo
   cartão só conta o aumento do valor). Ao salvar uma regra no cartão e ao desarquivar um cartão, o
   app gera as ocorrências devidas na hora; regras da conta seguem gerando só ao abrir o app.
-- **Formulário de transação (8.4):** ainda esconde "Repetir" quando há cartão e mostra o aviso
-  "ficam sempre na conta".
+- ~~**Formulário de transação (8.4)**~~ Feito na 8.4: "Repetir" aparece também com cartão (só
+  despesa) e cria a regra com o cartão e a primeira ocorrência na fatura certa; repetição e
+  parcelas se excluem (frases "Compra parcelada não se repete." e "Compra recorrente não se
+  parcela."); trocar para Receita zera cartão, parcelas e repetição; ao editar uma ocorrência no
+  cartão o cartão aparece só como informação, com a orientação de editar a regra em Recorrentes.
+  Os avisos antigos ("ficam sempre na conta" e "não podem se repetir") saíram.
+- **Excluir a última ocorrência de uma regra a recria ao abrir o app:** a geração parte da última
+  ocorrência que existe, então a excluída volta (vale para a conta e para o cartão; confirmado em
+  teste). Excluir uma ocorrência não encerra a regra; para parar, pausar ou excluir a regra em
+  Recorrentes. Decidir se excluir a última deve pausar a regra ou guardar a data pulada.
 - **Próximas Contas com despesa em dobro (8.5):** pode mostrar a mesma despesa duas vezes, como
   regra recorrente e como fatura do cartão.
 - **Saldo do PDF não desconta os cofrinhos, mas o saldo líquido do app desconta:** o "Saldo do
