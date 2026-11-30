@@ -215,7 +215,7 @@ export const CardRepository: ICardRepository = {
     if (usage.rules > 0) {
       throw new CardError(
         'CARD_IN_USE',
-        'Este cartão tem regras recorrentes e não pode ser apagado. Exclua as regras ou troque o cartão delas antes de apagar o cartão.'
+        'Este cartão tem regras recorrentes e não pode ser apagado. Exclua as regras ou troque o cartão delas em Recorrentes antes de apagar o cartão. Se preferir, arquive o cartão: as regras dele ficam pausadas.'
       );
     }
     const db = await getDatabase();

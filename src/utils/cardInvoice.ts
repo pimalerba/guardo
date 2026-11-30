@@ -205,6 +205,38 @@ export function listInvoicesDueWithin(
   return items.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
 
+export interface UpcomingOrOverdueInvoice extends UpcomingInvoice {
+  /** Já venceu e continua com valor a pagar. */
+  overdue: boolean;
+}
+
+/**
+ * Faturas com valor a pagar que vencem até hoje + `days` dias, incluindo as que já
+ * venceram e não foram pagas (marcadas como vencidas). Some quando for paga.
+ */
+export function listInvoicesDueOrOverdue(
+  card: InvoiceCardRules,
+  totals: Map<string, InvoiceTotals>,
+  today: string,
+  days: number
+): UpcomingOrOverdueInvoice[] {
+  const limit = addDaysToYmd(today, days);
+  const items: UpcomingOrOverdueInvoice[] = [];
+  for (const [month, t] of totals.entries()) {
+    if (t.toPayCents <= 0) continue;
+    const dueDate = getDueDate(card, month);
+    if (dueDate <= limit) {
+      items.push({
+        invoiceMonth: month,
+        dueDate,
+        toPayCents: t.toPayCents,
+        overdue: dueDate < today,
+      });
+    }
+  }
+  return items.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
 export interface LimitCheck {
   /** Limite disponível antes da compra (pode ser negativo). */
   availableCents: number;

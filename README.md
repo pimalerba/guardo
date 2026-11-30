@@ -13,6 +13,7 @@
    - Suporte a frequências semanal, mensal e anual, com dia do mês ou dia da semana customizáveis.
    - Motor de geração automática e idempotente de ocorrências devidas (`computeOccurrences`), com proteção contra anos bissextos e meses curtos.
    - Gerenciamento completo em **Mais → Recorrentes** (pausar, reativar, editar valor/frequência e excluir).
+   - Despesas recorrentes podem ser lançadas no cartão de crédito: cada cobrança entra na fatura pela data dela, e a regra fica pausada enquanto o cartão estiver arquivado.
 3. **Categorias Inteligentes**:
    - 8 categorias padrão criadas automaticamente de forma idempotente (`Alimentação`, `Transporte`, `Moradia`, `Lazer`, `Saúde`, `Educação`, `Salário`, `Outros`).
    - Criação e edição de categorias com ícones Lucide e paleta de cores clay.
@@ -65,7 +66,7 @@ src/
     ExportModal.tsx    # Modal de exportação de dados (CSV e PDF)
   db/
     index.ts           # Inicialização expo-sqlite + PRAGMA foreign_keys = ON
-    migrations/        # Migrações versionadas via PRAGMA user_version (001 inicial, 002 recorrentes)
+    migrations/        # Migrações versionadas via PRAGMA user_version (001 inicial, 002 recorrentes, 003 cartões e parcelas, 004 recorrentes no cartão)
     seed.ts            # Seed idempotente de categorias padrão
   repositories/        # Camada EXCLUSIVA de SQL (Transaction, Recurring, Category, Budget, Goal, Report, Backup, Export)
   hooks/               # TanStack Query v5 + useLiquidGlass, useWindowClass, useThemePreference, useExportData

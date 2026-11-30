@@ -110,6 +110,20 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
     ],
   },
   {
+    id: 'card-subscriptions',
+    icon: 'recurring',
+    title: 'Assinaturas no cartão',
+    summary: 'Contas fixas que cobram no cartão de crédito todo mês.',
+    steps: [
+      'Para criar, abra "Recorrentes" em Mais, toque em "Nova" e, em "Pagar com", escolha o cartão. Ou, em "Nova Transação", escolha uma despesa, o cartão e uma repetição (Semanal, Mensal ou Anual).',
+      'Cada cobrança entra na fatura do cartão pela data dela, como uma compra comum, e só sai da conta quando você paga a fatura. Compra recorrente não se parcela.',
+      'As próximas cobranças aparecem em "Próximas Contas", na tela inicial, com o nome do cartão e a fatura em que entram. Depois de lançadas, ficam só dentro da fatura.',
+      'Trocar o cartão da regra vale só para as próximas cobranças: as que já foram lançadas não mudam. O cartão de uma cobrança isolada não muda; para isso, edite a regra em Recorrentes.',
+      'Se o cartão for arquivado, a regra fica pausada e volta a lançar as cobranças atrasadas quando o cartão for desarquivado.',
+      'Para parar uma assinatura, pause ou exclua a regra em Recorrentes. Apagar só uma cobrança não encerra a regra, e ela pode voltar.',
+    ],
+  },
+  {
     id: 'reports',
     icon: 'reports',
     title: 'Relatórios e exportação',

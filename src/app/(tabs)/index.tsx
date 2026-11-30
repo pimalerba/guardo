@@ -47,10 +47,8 @@ import {
   calculateGoalProgress,
 } from '@/utils/progress';
 import { DynamicIcon } from '@/utils/icons';
-import { TransactionType } from '@/types';
 import { formatDateShortPtBR, getTodayISO } from '@/utils/date';
-import { formatInvoiceMonthLabel } from '@/utils/invoice';
-import { computeOccurrences, formatYMD, parseYMD } from '@/utils/recurring';
+import { buildUpcomingBills } from '@/utils/upcomingBills';
 
 export default function HomeScreen() {
   const theme = useAppTheme();
@@ -81,64 +79,17 @@ export default function HomeScreen() {
   const { data: upcomingInvoices = [] } = useUpcomingCardInvoices();
   const deleteTransactionMutation = useDeleteTransaction();
 
-  const upcomingBills = useMemo(() => {
-    const today = getTodayISO();
-    const { year, month, day } = parseYMD(today);
-    const in30DaysDate = new Date(year, month - 1, day + 30, 12, 0, 0);
-    const in30Days = formatYMD(
-      in30DaysDate.getFullYear(),
-      in30DaysDate.getMonth() + 1,
-      in30DaysDate.getDate()
-    );
-
-    const activeRules = recurringRules.filter((r) => r.is_active === 1);
-    const items: {
-      ruleId: string;
-      date: string;
-      type: TransactionType;
-      amount_cents: number;
-      description: string;
-      category_name: string;
-      category_icon: string;
-      category_color: string;
-      /** Preenchido quando o item é a fatura de um cartão (e não uma regra recorrente). */
-      invoice?: { cardId: string; invoiceMonth: string };
-    }[] = [];
-
-    // Faturas de cartão com valor a pagar que vencem nos próximos 30 dias
-    for (const inv of upcomingInvoices) {
-      items.push({
-        ruleId: `invoice_${inv.card_id}_${inv.invoice_month}`,
-        date: inv.due_date,
-        type: 'expense',
-        amount_cents: inv.to_pay_cents,
-        description: `Fatura ${inv.card_name}`,
-        category_name: `Fatura de ${formatInvoiceMonthLabel(inv.invoice_month)}`,
-        category_icon: 'CreditCard',
-        category_color: '#7A5CE0',
-        invoice: { cardId: inv.card_id, invoiceMonth: inv.invoice_month },
-      });
-    }
-
-    for (const rule of activeRules) {
-      const dates = computeOccurrences(rule, today, in30Days);
-      for (const d of dates) {
-        items.push({
-          ruleId: rule.id,
-          date: d,
-          type: rule.type,
-          amount_cents: rule.amount_cents,
-          description: rule.description || rule.category_name,
-          category_name: rule.category_name,
-          category_icon: rule.category_icon,
-          category_color: rule.category_color,
-        });
-      }
-    }
-
-    items.sort((a, b) => a.date.localeCompare(b.date));
-    return items.slice(0, 5);
-  }, [recurringRules, upcomingInvoices]);
+  // Faturas (a vencer e vencidas não pagas) e ocorrências ainda não geradas,
+  // sem repetir nada que já virou transação. A montagem fica em buildUpcomingBills.
+  const upcomingBills = useMemo(
+    () =>
+      buildUpcomingBills({
+        today: getTodayISO(),
+        invoices: upcomingInvoices,
+        rules: recurringRules,
+      }),
+    [recurringRules, upcomingInvoices]
+  );
 
   const totalBudgetLimit = budgets.reduce((acc, b) => acc + b.limit_cents, 0);
   const totalBudgetSpent = budgets.reduce((acc, b) => acc + b.spent_cents, 0);
@@ -354,27 +305,31 @@ export default function HomeScreen() {
             const invoiceTarget = bill.invoice;
             return (
               <Pressable
-                key={`${bill.ruleId}_${bill.date}_${index}`}
-                disabled={!invoiceTarget}
-                onPress={
+                key={bill.key}
+                // Fatura abre a tela dela; ocorrência de regra abre a regra
+                onPress={() =>
                   invoiceTarget
-                    ? () =>
-                        router.push({
-                          pathname: '/(tabs)/more/cards/[id]/invoice',
-                          params: {
-                            id: invoiceTarget.cardId,
-                            month: invoiceTarget.invoiceMonth,
-                          },
-                        } as any)
-                    : undefined
+                    ? router.push({
+                        pathname: '/(tabs)/more/cards/[id]/invoice',
+                        params: {
+                          id: invoiceTarget.cardId,
+                          month: invoiceTarget.invoiceMonth,
+                        },
+                      } as any)
+                    : router.push({
+                        pathname: '/(tabs)/more/recurring',
+                        params: { ruleId: bill.ruleId },
+                      } as any)
                 }
-                accessibilityRole={invoiceTarget ? 'button' : undefined}
+                accessibilityRole="button"
                 accessibilityLabel={
                   invoiceTarget
-                    ? `${bill.description}, vence em ${formatDateShortPtBR(
+                    ? `${bill.title}, ${bill.overdue ? 'vencida, venceu' : 'vence'} em ${formatDateShortPtBR(
                         bill.date
                       )}, ${formatCentsToBRL(bill.amount_cents)}. Toque para abrir a fatura.`
-                    : undefined
+                    : `${bill.title}, ${formatDateShortPtBR(bill.date)}, ${formatCentsToBRL(
+                        bill.amount_cents
+                      )}${bill.note ? `, ${bill.note}` : ''}. Toque para abrir a regra.`
                 }
                 style={[
                   styles.upcomingRow,
@@ -391,23 +346,20 @@ export default function HomeScreen() {
                 <View
                   style={[
                     styles.goalMiniIcon,
-                    { backgroundColor: `${bill.category_color}24` },
+                    { backgroundColor: `${bill.color}24` },
                   ]}
                 >
-                  {bill.invoice ? (
-                    <CreditCardIcon size={18} color={bill.category_color} />
+                  {bill.isCard ? (
+                    <CreditCardIcon size={18} color={bill.color} />
                   ) : (
-                    <DynamicIcon
-                      name={bill.category_icon}
-                      size={18}
-                      color={bill.category_color}
-                    />
+                    <DynamicIcon name={bill.icon} size={18} color={bill.color} />
                   )}
                 </View>
 
+                {/* Os textos quebram em até duas linhas: nada de reticências no meio da palavra */}
                 <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text
-                    numberOfLines={1}
+                    numberOfLines={2}
                     style={[
                       theme.typography.body,
                       {
@@ -416,25 +368,55 @@ export default function HomeScreen() {
                       },
                     ]}
                   >
-                    {bill.description}
+                    {bill.title}
                   </Text>
+                  {bill.overdue ? (
+                    <View
+                      style={[
+                        styles.overduePill,
+                        { backgroundColor: `${theme.colors.expense}22` },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          theme.typography.caption,
+                          {
+                            color: theme.colors.expenseDark,
+                            fontFamily: theme.fontFamilies.bold,
+                          },
+                        ]}
+                      >
+                        Vencida
+                      </Text>
+                    </View>
+                  ) : null}
                   <Text
-                    numberOfLines={1}
+                    numberOfLines={2}
                     style={[
                       theme.typography.caption,
                       { color: theme.colors.textSecondary },
                     ]}
                   >
-                    {bill.category_name} •{' '}
-                    {bill.invoice ? 'vence ' : ''}
-                    {formatDateShortPtBR(bill.date)}
+                    {bill.subtitle}
                   </Text>
+                  {bill.note ? (
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        theme.typography.caption,
+                        { color: theme.colors.textSecondary },
+                      ]}
+                    >
+                      {bill.note}
+                    </Text>
+                  ) : null}
                 </View>
 
                 <Text
                   style={[
                     theme.typography.body,
                     {
+                      flexShrink: 0,
                       color: isIncome
                         ? theme.colors.incomeDark
                         : theme.colors.expenseDark,
@@ -875,6 +857,13 @@ const styles = StyleSheet.create({
   upcomingRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  overduePill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+    borderRadius: 8,
+    marginVertical: 2,
   },
   topHeader: {
     flexDirection: 'row',

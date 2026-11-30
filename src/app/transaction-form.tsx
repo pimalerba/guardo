@@ -73,6 +73,7 @@ import {
   MIN_INSTALLMENTS,
 } from '@/utils/installments';
 import { getWeekdayYMD, parseYMD } from '@/utils/recurring';
+import { getDeleteConfirmMessage } from '@/utils/recurringCard';
 import {
   applyCardChange,
   applyInstallmentChange,
@@ -508,7 +509,7 @@ export default function TransactionFormScreen() {
     }
     Alert.alert(
       'Excluir transação',
-      'Deseja realmente excluir esta transação?',
+      getDeleteConfirmMessage(existingTx),
       [
         { text: 'Cancelar', style: 'cancel' },
         {

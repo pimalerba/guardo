@@ -529,8 +529,13 @@ describe('Fatura e pagamento do cartão', () => {
           invoice_month: '2026-10',
           to_pay_cents: 15000,
           due_date: '2026-11-05',
+          overdue: false,
         },
       ]);
+
+      // Depois do vencimento, sem pagar, continua na lista, marcada como vencida
+      const late = await CardInvoiceRepository.listUpcoming('2026-11-07', 30);
+      expect(late[0]).toMatchObject({ invoice_month: '2026-10', overdue: true });
 
       await CardInvoiceRepository.payInvoice({
         card_id: cardId,
@@ -539,6 +544,9 @@ describe('Fatura e pagamento do cartão', () => {
         paid_date: '2026-11-03',
       });
       expect(await CardInvoiceRepository.listUpcoming('2026-11-01', 30)).toEqual([]);
+      // Em 07/11 a de outubro já venceu, mas está paga: só resta a de novembro (a vencer)
+      const afterPay = await CardInvoiceRepository.listUpcoming('2026-11-07', 30);
+      expect(afterPay.map((u: any) => [u.invoice_month, u.overdue])).toEqual([['2026-11', false]]);
     });
   });
 

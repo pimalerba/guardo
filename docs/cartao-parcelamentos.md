@@ -161,16 +161,15 @@ Subetapas da etapa 8:
 | 8.2 | Backup (`card_id` opcional da regra na versão 3, validação, demo) | `cartao-8-dados` | Concluída |
 | 8.3 | Tela da regra recorrente (Pagar com, aviso de limite, selo do cartão e Pausada) | `cartao-8-tela-regra` | Concluída |
 | 8.4 | Formulário da transação (Repetir também no cartão, primeira ocorrência, esta e as seguintes) | `cartao-8-form-transacao` | Concluída |
-| 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | | Pendente |
+| 8.5 | Home (Próximas Contas), cartão e textos (Como usar) | `cartao-8-acabamento` | Em andamento |
 
-Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: fatura vencida e não paga some
-de Próximas Contas; texto cortado na Home; data do seletor em inglês; saldo do PDF sem
-cofrinhos; relatório de um mês mostra a fatura que fecha.
+Restam só a etapa 8 (opcional) e as pendências pequenas abaixo: data do seletor em inglês; saldo
+do PDF sem cofrinhos; relatório de um mês mostra a fatura que fecha; gráfico de 6 meses; excluir a
+última ocorrência de uma regra a recria.
 
 ## Pendências para depois
-- **"Sem ocorrência futura" em regra pausada por cartão arquivado:** a lista de recorrentes mostra
-  esse texto no campo da próxima data de uma regra pausada porque o cartão está arquivado. Trocar
-  por algo como "Volta ao desarquivar o cartão" (pequeno ajuste).
+- ~~**"Sem ocorrência futura" em regra pausada por cartão arquivado**~~ Resolvido na 8.5: a lista
+  mostra "Pausada" no campo da próxima data.
 - **Decisão da 8.3 (geração na hora):** ao salvar uma regra com cartão, o app gera na hora as
   ocorrências devidas (a primeira cai na fatura certa), em vez de esperar a próxima abertura do
   app; o mesmo vale ao desarquivar um cartão (o atraso de suas regras, até 24 por regra, entra
@@ -192,8 +191,14 @@ cofrinhos; relatório de um mês mostra a fatura que fecha.
   ocorrência que existe, então a excluída volta (vale para a conta e para o cartão; confirmado em
   teste). Excluir uma ocorrência não encerra a regra; para parar, pausar ou excluir a regra em
   Recorrentes. Decidir se excluir a última deve pausar a regra ou guardar a data pulada.
-- **Próximas Contas com despesa em dobro (8.5):** pode mostrar a mesma despesa duas vezes, como
-  regra recorrente e como fatura do cartão.
+- ~~**Próximas Contas com despesa em dobro (8.5)**~~ Resolvido na 8.5: o card (montado por
+  `buildUpcomingBills`) não repete o que já foi gerado (inclusive a ocorrência de hoje, que também
+  duplicava para regras da conta). Regra de cartão mostra só as futuras ainda não geradas, com
+  "No cartão <nome> · entra na fatura de <mês/ano>", sem contar como saída de caixa; regra de
+  cartão arquivado não aparece; tocar numa fatura abre a fatura e tocar numa regra abre a regra.
+  Na 8.5 também: a exclusão de uma ocorrência avisa que, para parar a assinatura, é preciso pausar
+  ou excluir a regra; a mensagem de apagar cartão com regras oferece arquivar; o "Como usar" ganhou
+  a seção "Assinaturas no cartão".
 - **Saldo do PDF não desconta os cofrinhos, mas o saldo líquido do app desconta:** o "Saldo do
   período" do relatório mensal (PDF e CSV) é receitas - despesas pagas na conta - faturas pagas,
   como era antes, sem descontar os aportes nos cofrinhos. O saldo líquido do mês do app também
@@ -219,11 +224,11 @@ cofrinhos; relatório de um mês mostra a fatura que fecha.
   identificadores como `pt_BR` (com sublinhado). Confirmado no teste: a data do formulário de
   pagamento aparece em inglês. Trocar para `pt_BR` e conferir no aparelho (vale para todos os
   formulários com data).
-- **Fatura vencida e não paga some de Próximas Contas:** hoje só entram as faturas que vencem nos
-  próximos 30 dias. Uma fatura vencida com valor a pagar deveria continuar aparecendo, destacada,
-  até ser paga (`CardInvoiceRepository.listUpcoming` e a Home).
-- **Texto da fatura cortado em Próximas Contas:** na Home, a linha da fatura mostra "venc…" por
-  falta de espaço. Deixar quebrar em duas linhas ou encurtar (`index.tsx`, seção de próximas contas).
+- ~~**Fatura vencida e não paga some de Próximas Contas**~~ Resolvido na 8.5: a fatura vencida com
+  valor a pagar continua na lista, com a marca "Vencida", até ser paga (`listUpcoming` devolve
+  `overdue`).
+- ~~**Texto da fatura cortado em Próximas Contas**~~ Resolvido na 8.5: os textos quebram em até
+  duas linhas, sem reticências.
 - ~~**Exportação CSV e PDF sem os pagamentos de fatura**~~ Resolvido na etapa 6: os pagamentos
   saem como linhas próprias no CSV e numa seção do PDF, sem contar como despesa.
 - ~~**Gráfico de 6 meses sem pagamentos de fatura**~~ Resolvido na etapa 6: o gráfico continua só
