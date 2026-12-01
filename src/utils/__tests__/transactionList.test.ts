@@ -130,6 +130,18 @@ describe('Filtros e busca dos pagamentos', () => {
     expect(filterCardPayments(payments, { ...all, search: 'zzz' })).toEqual([]);
   });
 
+  it('a faixa de valor também vale para os pagamentos', () => {
+    const faturas = [
+      pay({ id: 'a', amount_cents: 10000 }),
+      pay({ id: 'b', amount_cents: 50000 }),
+    ];
+    expect(filterCardPayments(faturas, { ...all, minCents: 20000 }).map((p) => p.id)).toEqual(['b']);
+    expect(filterCardPayments(faturas, { ...all, maxCents: 20000 }).map((p) => p.id)).toEqual(['a']);
+    expect(
+      filterCardPayments(faturas, { ...all, minCents: 60000, maxCents: 5000 })
+    ).toHaveLength(2);
+  });
+
   it('busca vazia mostra todos', () => {
     expect(matchesPaymentSearch(payments[0], '')).toBe(true);
     expect(matchesPaymentSearch(payments[0], '   ')).toBe(true);

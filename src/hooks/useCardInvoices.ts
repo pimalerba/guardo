@@ -46,6 +46,19 @@ export function useCardPaymentsInMonth(month: string, enabled = true) {
   });
 }
 
+/** Pagamentos de fatura num período (AAAA-MM-DD), para a busca com datas na lista de Transações. */
+export function useCardPaymentsInRange(
+  startDate: string,
+  endDate: string,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: queryKeys.cards.paymentsRange(startDate, endDate),
+    queryFn: () => CardInvoiceRepository.listPaymentsInRange(startDate, endDate),
+    enabled,
+  });
+}
+
 export function useUpcomingCardInvoices() {
   return useQuery({
     queryKey: queryKeys.cards.upcoming,
