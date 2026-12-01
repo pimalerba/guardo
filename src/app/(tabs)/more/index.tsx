@@ -1,5 +1,13 @@
-import React, { useRef } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import {
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -8,6 +16,7 @@ import {
   ChevronRight,
   CreditCard as CreditCardIcon,
   FolderKanban,
+  Lock,
   PiggyBank,
   Repeat,
   Settings,
@@ -22,7 +31,9 @@ import {
   useRecurringRules,
   useWindowClass,
 } from '@/hooks';
-import { ClayCard } from '@/components/ui';
+import { ClayCard, ClayChip } from '@/components/ui';
+import { useAppLock } from '@/hooks/useAppLock';
+import { LOCK_DELAY_OPTIONS } from '@/utils/appLock';
 import { formatCentsToBRL } from '@/utils/currency';
 import { GUIDE_MENU_ITEMS } from '@/utils/onboardingFlow';
 
@@ -37,6 +48,26 @@ export default function MoreScreen() {
   const { data: availableAccountCents = 0 } = useAvailableAccountBalance();
   const { data: cardsList } = useCards();
   const activeCardsCount = cardsList?.active.length ?? 0;
+
+  const {
+    settings: lockSettings,
+    setEnabled: setLockEnabled,
+    setDelay: setLockDelay,
+  } = useAppLock();
+  const [lockBusy, setLockBusy] = useState(false);
+
+  const handleToggleLock = async (value: boolean) => {
+    if (lockBusy) return;
+    setLockBusy(true);
+    try {
+      const result = await setLockEnabled(value);
+      if (result.message) {
+        Alert.alert('Bloqueio do app', result.message);
+      }
+    } finally {
+      setLockBusy(false);
+    }
+  };
 
   const activeRulesCount = recurringRules.filter((r) => r.is_active === 1).length;
 
@@ -308,6 +339,75 @@ export default function MoreScreen() {
           </View>
         </ClayCard>
 
+        <ClayCard radius="xl" style={styles.menuCard}>
+          <View style={styles.menuRow}>
+            <View
+              style={[
+                styles.iconBox,
+                { backgroundColor: theme.colors.primaryLight },
+              ]}
+            >
+              <Lock size={24} color={theme.colors.primary} />
+            </View>
+            <View style={styles.textCol}>
+              <Text
+                style={[
+                  theme.typography.h3,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                Bloqueio do app
+              </Text>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Usa Face ID ou a senha do aparelho. Os dados continuam só no
+                aparelho.
+              </Text>
+            </View>
+            <Switch
+              value={lockSettings.enabled}
+              onValueChange={handleToggleLock}
+              disabled={lockBusy}
+              accessibilityLabel="Bloqueio do app"
+              trackColor={{
+                false: theme.colors.border,
+                true: theme.colors.primary,
+              }}
+            />
+          </View>
+          {lockSettings.enabled ? (
+            <View style={styles.lockDelayBox}>
+              <Text
+                style={[
+                  theme.typography.bodySmall,
+                  {
+                    color: theme.colors.textPrimary,
+                    fontFamily: theme.fontFamilies.bold,
+                    marginBottom: 8,
+                  },
+                ]}
+              >
+                Bloquear depois de
+              </Text>
+              <View style={styles.lockDelayRow}>
+                {LOCK_DELAY_OPTIONS.map((opt) => (
+                  <ClayChip
+                    key={opt.value}
+                    label={opt.label}
+                    selected={lockSettings.delay === opt.value}
+                    onPress={() => setLockDelay(opt.value)}
+                    style={styles.lockDelayChip}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </ClayCard>
+
         {/* Como usar o Guardô e, logo abaixo, Rever introdução */}
         {GUIDE_MENU_ITEMS.map((item) => {
           const GuideIcon = item.id === 'how-to' ? BookOpen : Sparkles;
@@ -413,5 +513,16 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     marginTop: 6,
+  },
+  lockDelayBox: {
+    marginTop: 14,
+  },
+  lockDelayRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  lockDelayChip: {
+    flexGrow: 1,
   },
 });
