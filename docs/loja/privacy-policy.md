@@ -1,6 +1,6 @@
 # Privacy Policy — Guardô
 
-> **Last Updated:** November 29, 2026  
+> **Last Updated:** December 1, 2026  
 > **Developer / Publisher:** Pietro Malerba  
 > **Privacy Contact:** contato.guardo@proton.me  
 
@@ -47,6 +47,11 @@ Guardô does not connect to the internet to send or receive your data. Some defa
 
 Apart from that, the only access Guardô asks you for is minimal and isolated, and is necessary for user-initiated actions:
 - **Files / Document Picker:** Triggered strictly when you choose to import a `.json` backup file or save an exported spreadsheet/PDF report.
+- **Face ID (iOS) and biometrics (Android):** Used only if you turn on the optional "App lock" feature. On iOS, the app declares its use of Face ID. On Android, the authentication library adds the `USE_BIOMETRIC` and `USE_FINGERPRINT` permissions.
+
+### App lock (optional)
+
+Guardô offers an optional app lock, turned off by default, that uses Face ID, biometrics or the device passcode. The check is performed entirely by the operating system: Guardô only receives an "authenticated" or "not authenticated" answer. **Guardô never receives or stores biometric data** (such as a face image or fingerprint) or your device passcode. Your choice to turn the lock on and the waiting time are saved only on the device and are not included in backup files.
 
 ---
 

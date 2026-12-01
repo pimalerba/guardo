@@ -158,6 +158,7 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
       'Cartões: seus cartões de crédito, faturas e pagamentos.',
       'Relatórios & Gráficos: resumos e gráficos do mês.',
       'Ajustes, Categorias & Backup: categorias, backup, exportação e limpeza de dados.',
+      'Bloqueio do app: ligue em Mais para o Guardô pedir Face ID ou a senha do aparelho ao abrir. Seus dados continuam só no aparelho.',
       'Rever introdução: os slides de boas-vindas, quando você quiser vê-los de novo.',
     ],
   },

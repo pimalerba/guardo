@@ -50,7 +50,7 @@
     <h1>Política de Privacidade — Guardô</h1>
 
     <blockquote>
-      <p><strong>Última Atualização:</strong> 29 de novembro de 2026</p>
+      <p><strong>Última Atualização:</strong> 1 de dezembro de 2026</p>
       <p><strong>Desenvolvedor Responsável:</strong> Pietro Malerba</p>
       <p><strong>Contato para Privacidade:</strong> <a href="mailto:contato.guardo@proton.me">contato.guardo@proton.me</a></p>
     </blockquote>
@@ -99,10 +99,14 @@
 
     <h2>4. Permissões do Sistema Operacional</h2>
     <p>O Guardô não se conecta à internet para enviar nem receber os dados do usuário. Algumas permissões padrão do Android (como acesso à internet e vibração) são declaradas por componentes técnicos do aplicativo, mas o Guardô não as utiliza para transmitir informações.</p>
-    <p>Além disso, o único acesso que o Guardô solicita a você é o descrito abaixo, estritamente necessário para o seu funcionamento autônomo:</p>
+    <p>Além disso, os únicos acessos que o Guardô solicita a você são os descritos abaixo, estritamente necessários para o seu funcionamento autônomo:</p>
     <ul>
       <li><strong>Armazenamento / Acesso a Arquivos:</strong> Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (<code>.json</code>) ou salvar um relatório exportado.</li>
+      <li><strong>Face ID (iOS) e biometria (Android):</strong> Usados apenas se você ligar o recurso opcional "Bloqueio do app". No iOS, o aplicativo declara o uso do Face ID. No Android, a biblioteca de autenticação adiciona as permissões <code>USE_BIOMETRIC</code> e <code>USE_FINGERPRINT</code>.</li>
     </ul>
+
+    <h3>Bloqueio do app (opcional)</h3>
+    <p>O Guardô oferece, de forma opcional e desligada por padrão, um bloqueio que usa o Face ID, a biometria ou a senha do aparelho. A verificação é feita inteiramente pelo sistema operacional: o Guardô apenas recebe a resposta "autenticado" ou "não autenticado". <strong>O Guardô nunca recebe nem guarda dados biométricos</strong> (como imagem do rosto ou digital) nem a senha do aparelho. A escolha de ligar o bloqueio e o tempo de espera ficam salvos apenas no aparelho e não entram nos arquivos de backup.</p>
 
     <hr>
 

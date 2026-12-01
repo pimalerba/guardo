@@ -32,6 +32,8 @@ import {
   useThemePreference,
 } from '@/theme';
 import { ClayButton, ClayCard } from '@/components/ui';
+import { AppLockProvider, useAppLock } from '@/hooks/useAppLock';
+import { AppLockOverlay } from '@/components/AppLockOverlay';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -54,6 +56,7 @@ function RootLayoutInner() {
   const theme = useAppTheme();
   const { isReady: isThemeReady } = useThemePreference();
   const isLiquidGlass = useLiquidGlass();
+  const { isCovered: isLockCovered } = useAppLock();
   const [dbState, setDbState] = useState<DbState>('loading');
   const [dbErrorMessage, setDbErrorMessage] = useState<string | null>(null);
 
@@ -268,6 +271,13 @@ function RootLayoutInner() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider value={navigationTheme}>
             <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+            <View
+              style={{ flex: 1 }}
+              accessibilityElementsHidden={isLockCovered}
+              importantForAccessibility={
+                isLockCovered ? 'no-hide-descendants' : 'auto'
+              }
+            >
             <Stack
               screenOptions={{
                 headerShown: false,
@@ -309,6 +319,8 @@ function RootLayoutInner() {
                 }}
               />
             </Stack>
+            </View>
+            <AppLockOverlay />
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
@@ -319,7 +331,9 @@ function RootLayoutInner() {
 export default function RootLayout() {
   return (
     <ThemePreferenceProvider>
-      <RootLayoutInner />
+      <AppLockProvider>
+        <RootLayoutInner />
+      </AppLockProvider>
     </ThemePreferenceProvider>
   );
 }

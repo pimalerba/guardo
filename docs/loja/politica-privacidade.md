@@ -1,6 +1,6 @@
 # Política de Privacidade — Guardô
 
-> **Última Atualização:** 29 de novembro de 2026  
+> **Última Atualização:** 1 de dezembro de 2026  
 > **Desenvolvedor Responsável:** Pietro Malerba  
 > **Contato para Privacidade:** contato.guardo@proton.me  
 
@@ -45,8 +45,13 @@ O Guardô oferece ferramentas para que você tenha controle absoluto e soberania
 
 O Guardô não se conecta à internet para enviar nem receber os dados do usuário. Algumas permissões padrão do Android (como acesso à internet e vibração) são declaradas por componentes técnicos do aplicativo, mas o Guardô não as utiliza para transmitir informações.
 
-Além disso, o único acesso que o Guardô solicita a você é o descrito abaixo, estritamente necessário para o seu funcionamento autônomo:
+Além disso, os únicos acessos que o Guardô solicita a você são os descritos abaixo, estritamente necessários para o seu funcionamento autônomo:
 - **Armazenamento / Acesso a Arquivos:** Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (`.json`) ou salvar um relatório exportado.
+- **Face ID (iOS) e biometria (Android):** Usados apenas se você ligar o recurso opcional "Bloqueio do app". No iOS, o aplicativo declara o uso do Face ID. No Android, a biblioteca de autenticação adiciona as permissões `USE_BIOMETRIC` e `USE_FINGERPRINT`.
+
+### Bloqueio do app (opcional)
+
+O Guardô oferece, de forma opcional e desligada por padrão, um bloqueio que usa o Face ID, a biometria ou a senha do aparelho. A verificação é feita inteiramente pelo sistema operacional: o Guardô apenas recebe a resposta "autenticado" ou "não autenticado". **O Guardô nunca recebe nem guarda dados biométricos** (como imagem do rosto ou digital) nem a senha do aparelho. A escolha de ligar o bloqueio e o tempo de espera ficam salvos apenas no aparelho e não entram nos arquivos de backup.
 
 ---
 
