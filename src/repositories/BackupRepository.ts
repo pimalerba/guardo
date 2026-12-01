@@ -106,6 +106,7 @@ export const BackupRepository: IBackupRepository = {
         DELETE FROM recurring_rules;
         DELETE FROM credit_cards;
         DELETE FROM categories;
+        DELETE FROM app_meta WHERE key LIKE 'budget_month_resolved:%';
       `);
 
       for (const cat of payload.data.categories) {
@@ -257,6 +258,7 @@ export const BackupRepository: IBackupRepository = {
         DELETE FROM recurring_rules;
         DELETE FROM credit_cards;
         DELETE FROM categories;
+        DELETE FROM app_meta WHERE key LIKE 'budget_month_resolved:%';
       `);
       await seedDefaultCategories(txn, { inTransaction: true });
     });
