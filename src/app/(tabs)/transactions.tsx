@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -17,15 +17,18 @@ import {
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  ChevronDown,
+  ChevronUp,
   Plus,
   Receipt,
   Search,
+  SlidersHorizontal,
   Wallet,
   X,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme';
 import {
-  useCardPaymentsInMonth,
+  useCardPaymentsInRange,
   useCategories,
   useDeleteTransaction,
   useLiquidGlass,
@@ -42,11 +45,21 @@ import {
   ClayLoadingState,
   GlassContainer,
   GlassSurface,
+  NativeDateField,
 } from '@/components/ui';
 import { MonthSelector } from '@/components/MonthSelector';
 import { CardPaymentRow } from '@/components/CardPaymentRow';
 import { TransactionRow } from '@/components/TransactionRow';
-import { formatDaySectionHeader, formatMonthYearPtBR } from '@/utils/date';
+import {
+  formatDaySectionHeader,
+  formatMonthYearPtBR,
+  getMonthDateRange,
+} from '@/utils/date';
+import {
+  hasAdvancedSearchFilters,
+  normalizeAmountRange,
+  normalizeDateRange,
+} from '@/utils/search';
 import { formatCentsToBRL } from '@/utils/currency';
 import { DynamicIcon } from '@/utils/icons';
 import {
@@ -82,7 +95,34 @@ export default function TransactionsScreen() {
     setFilterCategoryId,
     searchQuery,
     setSearchQuery,
+    filterMinCents,
+    setFilterMinCents,
+    filterMaxCents,
+    setFilterMaxCents,
+    filterStartDate,
+    setFilterStartDate,
+    filterEndDate,
+    setFilterEndDate,
+    clearAdvancedFilters,
   } = useUIStore();
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Período por datas vale no lugar do mês; faixa de valor vale junto com os dois.
+  const dateRange = useMemo(
+    () => normalizeDateRange(filterStartDate, filterEndDate),
+    [filterStartDate, filterEndDate]
+  );
+  const periodActive = Boolean(dateRange.startDate || dateRange.endDate);
+  const amountRange = useMemo(
+    () => normalizeAmountRange(filterMinCents, filterMaxCents),
+    [filterMinCents, filterMaxCents]
+  );
+  const advancedActive = hasAdvancedSearchFilters({
+    minCents: filterMinCents,
+    maxCents: filterMaxCents,
+    startDate: filterStartDate,
+    endDate: filterEndDate,
+  });
 
   const { data: categories = [] } = useCategories(
     filterType === 'all' ? undefined : filterType
@@ -94,7 +134,11 @@ export default function TransactionsScreen() {
     isLoading,
     isError,
   } = useTransactions({
-    month: selectedMonth,
+    month: periodActive ? undefined : selectedMonth,
+    startDate: dateRange.startDate,
+    endDate: dateRange.endDate,
+    minCents: amountRange.minCents,
+    maxCents: amountRange.maxCents,
     type: filterType === 'all' ? undefined : filterType,
     categoryId: filterCategoryId,
     search: searchQuery,
@@ -105,8 +149,19 @@ export default function TransactionsScreen() {
     type: filterType,
     categoryId: filterCategoryId,
   });
-  const { data: monthPayments = [] } = useCardPaymentsInMonth(
-    selectedMonth,
+  const paymentsRange = useMemo(() => {
+    if (periodActive) {
+      return {
+        start: dateRange.startDate ?? '0000-01-01',
+        end: dateRange.endDate ?? '9999-12-31',
+      };
+    }
+    const { startDate, endDate } = getMonthDateRange(selectedMonth);
+    return { start: startDate, end: endDate };
+  }, [periodActive, dateRange, selectedMonth]);
+  const { data: monthPayments = [] } = useCardPaymentsInRange(
+    paymentsRange.start,
+    paymentsRange.end,
     showPayments
   );
   const payments = useMemo(
@@ -115,8 +170,10 @@ export default function TransactionsScreen() {
         type: filterType,
         categoryId: filterCategoryId,
         search: searchQuery,
+        minCents: amountRange.minCents,
+        maxCents: amountRange.maxCents,
       }),
-    [monthPayments, filterType, filterCategoryId, searchQuery]
+    [monthPayments, filterType, filterCategoryId, searchQuery, amountRange]
   );
 
   const sections = useMemo<DaySection[]>(
@@ -160,6 +217,110 @@ export default function TransactionsScreen() {
         }
         containerStyle={{ marginBottom: 10 }}
       />
+
+      <Pressable
+        onPress={() => setShowAdvanced((prev) => !prev)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showAdvanced }}
+        accessibilityLabel={
+          showAdvanced
+            ? 'Ocultar filtros de valor e período'
+            : 'Mostrar filtros de valor e período'
+        }
+        style={styles.advancedToggle}
+      >
+        <SlidersHorizontal size={16} color={theme.colors.primary} />
+        <Text
+          style={[
+            theme.typography.caption,
+            { color: theme.colors.primary, marginLeft: 6, flexShrink: 1 },
+          ]}
+        >
+          Valor e período{advancedActive ? ' (ativos)' : ''}
+        </Text>
+        {showAdvanced ? (
+          <ChevronUp size={16} color={theme.colors.primary} />
+        ) : (
+          <ChevronDown size={16} color={theme.colors.primary} />
+        )}
+      </Pressable>
+
+      {showAdvanced ? (
+        <ScrollView
+          style={styles.advancedPanel}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.advancedRow}>
+            <View style={styles.advancedCell}>
+              <ClayInput
+                label="Valor mínimo"
+                isCurrency
+                valueCents={filterMinCents}
+                onChangeCents={setFilterMinCents}
+              />
+            </View>
+            <View style={styles.advancedCell}>
+              <ClayInput
+                label="Valor máximo"
+                isCurrency
+                valueCents={filterMaxCents}
+                onChangeCents={setFilterMaxCents}
+              />
+            </View>
+          </View>
+
+          <ClayChip
+            label={
+              filterStartDate || filterEndDate
+                ? 'Período por datas (toque para desligar)'
+                : 'Filtrar por período de datas'
+            }
+            selected={Boolean(filterStartDate || filterEndDate)}
+            onPress={() => {
+              if (filterStartDate || filterEndDate) {
+                setFilterStartDate(null);
+                setFilterEndDate(null);
+              } else {
+                // Começa no mês que está aberto, para ajustar a partir dele
+                const { startDate, endDate } = getMonthDateRange(selectedMonth);
+                setFilterStartDate(startDate);
+                setFilterEndDate(endDate);
+              }
+            }}
+            style={styles.chip}
+          />
+
+          {filterStartDate || filterEndDate ? (
+            <View style={styles.advancedRow}>
+              <View style={styles.advancedCell}>
+                <NativeDateField
+                  label="De"
+                  value={filterStartDate ?? ''}
+                  onChange={setFilterStartDate}
+                />
+              </View>
+              <View style={styles.advancedCell}>
+                <NativeDateField
+                  label="Até"
+                  value={filterEndDate ?? ''}
+                  onChange={setFilterEndDate}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {advancedActive ? (
+            <ClayButton
+              title="Limpar valor e período"
+              size="sm"
+              variant="secondary"
+              onPress={clearAdvancedFilters}
+              style={{ marginBottom: 10 }}
+            />
+          ) : null}
+        </ScrollView>
+      ) : null}
 
       <View style={styles.filterBlock}>
         <ScrollView
@@ -362,10 +523,22 @@ export default function TransactionsScreen() {
           </Text>
         </View>
 
-        <MonthSelector
-          selectedMonth={selectedMonth}
-          onChangeMonth={setSelectedMonth}
-        />
+        {periodActive ? (
+          <Text
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.textSecondary, marginBottom: 10 },
+            ]}
+          >
+            Mostrando o período escolhido em Valor e período. Desligue o período
+            para voltar a navegar por mês.
+          </Text>
+        ) : (
+          <MonthSelector
+            selectedMonth={selectedMonth}
+            onChangeMonth={setSelectedMonth}
+          />
+        )}
 
         {isRegular ? (
           <View style={[styles.regularSplitRow, { gap: columnGap }]}>
@@ -381,7 +554,8 @@ export default function TransactionsScreen() {
                       { color: '#E6DEFF', marginLeft: 8 },
                     ]}
                   >
-                    Resumo • {formatMonthYearPtBR(selectedMonth)}
+                    Resumo •{' '}
+                    {periodActive ? 'período' : formatMonthYearPtBR(selectedMonth)}
                   </Text>
                 </View>
                 <Text
@@ -579,6 +753,27 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 18,
+  },
+  advancedToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    minHeight: 36,
+    marginBottom: 6,
+  },
+  advancedPanel: {
+    maxHeight: 320,
+    flexGrow: 0,
+    marginBottom: 6,
+  },
+  advancedRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 6,
+  },
+  advancedCell: {
+    flex: 1,
   },
   headerRow: {
     flexDirection: 'row',

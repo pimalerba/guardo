@@ -7,6 +7,7 @@
 import { CardPaymentWithCard, TransactionType, TransactionWithCategory } from '@/types';
 import { normalizeCardName } from './cards';
 import { formatInvoiceMonthLabel } from './invoice';
+import { normalizeAmountRange } from './search';
 
 export type ListEntry =
   | { kind: 'transaction'; id: string; date: string; createdAt: string; tx: TransactionWithCategory }
@@ -25,6 +26,9 @@ export interface ListFilters {
   type: 'all' | TransactionType;
   categoryId: string | null;
   search: string;
+  /** Faixa de valor em centavos (opcional), a mesma aplicada às transações. */
+  minCents?: number;
+  maxCents?: number;
 }
 
 /**
@@ -59,7 +63,13 @@ export function filterCardPayments(
   filters: ListFilters
 ): CardPaymentWithCard[] {
   if (!shouldShowCardPayments(filters)) return [];
-  return payments.filter((p) => matchesPaymentSearch(p, filters.search));
+  const { minCents, maxCents } = normalizeAmountRange(filters.minCents, filters.maxCents);
+  return payments.filter(
+    (p) =>
+      matchesPaymentSearch(p, filters.search) &&
+      (minCents === undefined || p.amount_cents >= minCents) &&
+      (maxCents === undefined || p.amount_cents <= maxCents)
+  );
 }
 
 /** Movimento da conta de uma linha: receita soma, despesa da conta e pagamento subtraem; cartão não conta. */

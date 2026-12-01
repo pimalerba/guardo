@@ -6,6 +6,13 @@ import {
 } from '@/types';
 import { getMonthDateRange } from '@/utils/date';
 import { getInvoiceMonth } from '@/utils/invoice';
+import {
+  escapeLikePattern,
+  foldSearchText,
+  normalizeAmountRange,
+  normalizeDateRange,
+  sqlFoldColumn,
+} from '@/utils/search';
 import { generateId } from '@/utils/uuid';
 import {
   isInvoiceFullyPaid,
@@ -16,7 +23,14 @@ export interface TransactionFilters {
   month?: string; // yyyy-MM
   type?: TransactionType;
   categoryId?: string | null;
+  /** Texto livre: ignora acentos e maiúsculas, na descrição e no nome da categoria. */
   search?: string;
+  /** Período por datas (AAAA-MM-DD), inclusive nas duas pontas. */
+  startDate?: string;
+  endDate?: string;
+  /** Faixa de valor em centavos, inclusive nas duas pontas. */
+  minCents?: number;
+  maxCents?: number;
   limit?: number;
   /**
    * Esconde parcelas com data depois desta (AAAA-MM-DD). Usado na Home, para
@@ -105,10 +119,34 @@ export const TransactionRepository: ITransactionRepository = {
       params.push(filters.categoryId);
     }
 
-    if (filters.search && filters.search.trim().length > 0) {
-      const q = `%${filters.search.trim().toLowerCase()}%`;
+    // Período e faixa de valor (quando vêm trocados, são invertidos)
+    const dates = normalizeDateRange(filters.startDate, filters.endDate);
+    if (dates.startDate) {
+      conditions.push('t.date >= ?');
+      params.push(dates.startDate);
+    }
+    if (dates.endDate) {
+      conditions.push('t.date <= ?');
+      params.push(dates.endDate);
+    }
+    const amounts = normalizeAmountRange(filters.minCents, filters.maxCents);
+    if (amounts.minCents !== undefined) {
+      conditions.push('t.amount_cents >= ?');
+      params.push(amounts.minCents);
+    }
+    if (amounts.maxCents !== undefined) {
+      conditions.push('t.amount_cents <= ?');
+      params.push(amounts.maxCents);
+    }
+
+    // Busca sem acentos e sem diferença de maiúsculas, na descrição e na categoria
+    const folded = filters.search ? foldSearchText(filters.search) : '';
+    if (folded.length > 0) {
+      const q = `%${escapeLikePattern(folded)}%`;
       conditions.push(
-        '(LOWER(COALESCE(t.description, "")) LIKE ? OR LOWER(COALESCE(c.name, "")) LIKE ?)'
+        `(${sqlFoldColumn('t.description')} LIKE ? ESCAPE '\\' OR ${sqlFoldColumn(
+          'c.name'
+        )} LIKE ? ESCAPE '\\')`
       );
       params.push(q, q);
     }

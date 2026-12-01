@@ -54,6 +54,8 @@ export interface ICardInvoiceRepository {
   getPurchaseLock(transactionId: string): Promise<PurchaseLock>;
   /** Pagamentos de fatura feitos no mês (pela data do pagamento), do mais recente ao mais antigo. */
   listPaymentsByMonth(month: string): Promise<CardPaymentWithCard[]>;
+  /** Pagamentos com data entre as duas datas (AAAA-MM-DD), inclusive. */
+  listPaymentsInRange(startDate: string, endDate: string): Promise<CardPaymentWithCard[]>;
 }
 
 type Db = SQLite.SQLiteDatabase;
@@ -333,6 +335,21 @@ export const CardInvoiceRepository: ICardInvoiceRepository = {
   async listPaymentsByMonth(month: string): Promise<CardPaymentWithCard[]> {
     const db = await getDatabase();
     const { startDate, endDate } = getMonthDateRange(month);
+    return db.getAllAsync<CardPaymentWithCard>(
+      `SELECT p.*, COALESCE(c.name, 'Cartão') AS card_name
+       FROM card_payments p
+       LEFT JOIN credit_cards c ON c.id = p.card_id
+       WHERE p.paid_date >= ? AND p.paid_date <= ?
+       ORDER BY p.paid_date DESC, p.created_at DESC;`,
+      [startDate, endDate]
+    );
+  },
+
+  async listPaymentsInRange(
+    startDate: string,
+    endDate: string
+  ): Promise<CardPaymentWithCard[]> {
+    const db = await getDatabase();
     return db.getAllAsync<CardPaymentWithCard>(
       `SELECT p.*, COALESCE(c.name, 'Cartão') AS card_name
        FROM card_payments p
