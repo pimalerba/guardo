@@ -253,6 +253,7 @@ export const CardInvoiceRepository: ICardInvoiceRepository = {
           to_pay_cents: inv.toPayCents,
           due_date: inv.dueDate,
           overdue: inv.overdue,
+          card_archived: card.archived,
         });
       }
     }

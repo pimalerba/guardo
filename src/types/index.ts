@@ -93,6 +93,8 @@ export interface UpcomingCardInvoice {
   due_date: string;
   /** Fatura que já venceu e ainda tem valor a pagar. */
   overdue: boolean;
+  /** 1 quando o cartão está arquivado (a fatura não gera lembrete). */
+  card_archived?: number;
 }
 
 export interface TransactionWithCategory extends Transaction {

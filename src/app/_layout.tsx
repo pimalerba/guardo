@@ -17,7 +17,11 @@ import {
   Nunito_700Bold,
   Nunito_800ExtraBold,
 } from '@expo-google-fonts/nunito';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  MutationCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AlertTriangle, RotateCcw } from 'lucide-react-native';
@@ -34,6 +38,11 @@ import {
 import { ClayButton, ClayCard } from '@/components/ui';
 import { AppLockProvider, useAppLock } from '@/hooks/useAppLock';
 import { AppLockOverlay } from '@/components/AppLockOverlay';
+import { ReminderTapHandler } from '@/components/ReminderTapHandler';
+import {
+  configureReminderPresentation,
+  requestReminderSync,
+} from '@/utils/reminderNative';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -41,7 +50,16 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+configureReminderPresentation();
+
 const queryClient = new QueryClient({
+  // Toda escrita no banco passa por uma mutation: salvar, editar ou apagar
+  // transação, recorrente, cartão ou pagamento, importar backup e limpar dados.
+  mutationCache: new MutationCache({
+    onSuccess: () => {
+      void requestReminderSync();
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 1000 * 30,
@@ -148,13 +166,18 @@ function RootLayoutInner() {
   useEffect(() => {
     if (dbState !== 'ready') return;
 
+    // Os lembretes são refeitos depois de gerar as ocorrências devidas.
+    const syncAll = () => {
+      syncRecurring().then(requestReminderSync);
+    };
+
     // Executa ao iniciar o app com banco pronto
-    syncRecurring();
+    syncAll();
 
     // Executa quando o app volta ao primeiro plano
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState === 'active') {
-        syncRecurring();
+        syncAll();
       }
     });
 
@@ -320,6 +343,7 @@ function RootLayoutInner() {
               />
             </Stack>
             </View>
+            <ReminderTapHandler />
             <AppLockOverlay />
           </ThemeProvider>
         </QueryClientProvider>

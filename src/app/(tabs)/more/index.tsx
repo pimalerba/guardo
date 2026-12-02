@@ -32,6 +32,7 @@ import {
   useWindowClass,
 } from '@/hooks';
 import { ClayCard, ClayChip } from '@/components/ui';
+import { BillRemindersCard } from '@/components/BillRemindersCard';
 import { useAppLock } from '@/hooks/useAppLock';
 import { LOCK_DELAY_OPTIONS } from '@/utils/appLock';
 import { formatCentsToBRL } from '@/utils/currency';
@@ -407,6 +408,8 @@ export default function MoreScreen() {
             </View>
           ) : null}
         </ClayCard>
+
+        <BillRemindersCard />
 
         {/* Como usar o Guardô e, logo abaixo, Rever introdução */}
         {GUIDE_MENU_ITEMS.map((item) => {

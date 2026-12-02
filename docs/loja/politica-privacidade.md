@@ -1,6 +1,6 @@
 # Política de Privacidade — Guardô
 
-> **Última Atualização:** 1 de dezembro de 2026  
+> **Última Atualização:** 2 de dezembro de 2026  
 > **Desenvolvedor Responsável:** Pietro Malerba  
 > **Contato para Privacidade:** contato.guardo@proton.me  
 
@@ -48,6 +48,11 @@ O Guardô não se conecta à internet para enviar nem receber os dados do usuár
 Além disso, os únicos acessos que o Guardô solicita a você são os descritos abaixo, estritamente necessários para o seu funcionamento autônomo:
 - **Armazenamento / Acesso a Arquivos:** Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (`.json`) ou salvar um relatório exportado.
 - **Face ID (iOS) e biometria (Android):** Usados apenas se você ligar o recurso opcional "Bloqueio do app". No iOS, o aplicativo declara o uso do Face ID. No Android, a biblioteca de autenticação adiciona as permissões `USE_BIOMETRIC` e `USE_FINGERPRINT`.
+- **Notificações (iOS e Android):** Usadas apenas se você ligar o recurso opcional "Lembretes de contas". No iOS, o sistema pede sua autorização para exibir alertas e tocar sons, e o aplicativo não declara o recurso de notificações remotas (push). No Android, a biblioteca de notificações adiciona `POST_NOTIFICATIONS` (autorização pedida a você no Android 13 ou superior) e `RECEIVE_BOOT_COMPLETED` (para manter os avisos agendados depois que o aparelho reinicia). Componentes técnicos incluídos por essa biblioteca também declaram `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `com.google.android.c2dm.permission.RECEIVE` e permissões de fabricantes de aparelhos ligadas ao contador no ícone do app; o Guardô não usa notificações push nem as utiliza para transmitir informações.
+
+### Lembretes de contas (opcional)
+
+Os lembretes, desligados por padrão, são **notificações locais criadas no próprio aparelho, sem servidor e sem envio de dados**. O aviso mostra o nome da conta ou do cartão e pode aparecer na tela bloqueada; o valor só aparece se você ligar "Mostrar valores no aviso". As preferências dos lembretes ficam salvas apenas no aparelho e não entram nos arquivos de backup.
 
 ### Bloqueio do app (opcional)
 

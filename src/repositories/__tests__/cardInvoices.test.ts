@@ -530,6 +530,7 @@ describe('Fatura e pagamento do cartão', () => {
           to_pay_cents: 15000,
           due_date: '2026-11-05',
           overdue: false,
+          card_archived: 0,
         },
       ]);
 
