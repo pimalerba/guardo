@@ -1,6 +1,6 @@
 # Privacy Policy — Guardô
 
-> **Last Updated:** December 1, 2026  
+> **Last Updated:** December 2, 2026  
 > **Developer / Publisher:** Pietro Malerba  
 > **Privacy Contact:** contato.guardo@proton.me  
 
@@ -48,6 +48,11 @@ Guardô does not connect to the internet to send or receive your data. Some defa
 Apart from that, the only access Guardô asks you for is minimal and isolated, and is necessary for user-initiated actions:
 - **Files / Document Picker:** Triggered strictly when you choose to import a `.json` backup file or save an exported spreadsheet/PDF report.
 - **Face ID (iOS) and biometrics (Android):** Used only if you turn on the optional "App lock" feature. On iOS, the app declares its use of Face ID. On Android, the authentication library adds the `USE_BIOMETRIC` and `USE_FINGERPRINT` permissions.
+- **Notifications (iOS and Android):** Used only if you turn on the optional "Bill reminders" feature. On iOS, the system asks for your authorization to show alerts and play sounds, and the app does not declare the remote (push) notification capability. On Android, the notification library adds `POST_NOTIFICATIONS` (you are asked to allow it on Android 13 or later) and `RECEIVE_BOOT_COMPLETED` (to keep scheduled reminders after the device restarts). Technical components included by that library also declare `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `com.google.android.c2dm.permission.RECEIVE` and device-manufacturer permissions related to the app icon badge; Guardô does not use push notifications and does not use these permissions to transmit any information.
+
+### Bill reminders (optional)
+
+Reminders, turned off by default, are **local notifications created on the device itself, with no server and no data sent anywhere**. A reminder shows the name of the bill or card and may appear on the lock screen; the amount appears only if you turn on the option to show amounts. Your reminder preferences are saved only on the device and are not included in backup files.
 
 ### App lock (optional)
 

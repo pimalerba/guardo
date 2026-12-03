@@ -159,6 +159,7 @@ export const HOW_TO_SECTIONS: HowToSection[] = [
       'Relatórios & Gráficos: resumos e gráficos do mês.',
       'Ajustes, Categorias & Backup: categorias, backup, exportação e limpeza de dados.',
       'Bloqueio do app: ligue em Mais para o Guardô pedir Face ID ou a senha do aparelho ao abrir. Seus dados continuam só no aparelho.',
+      'Lembretes de contas: ligue em Mais para receber um aviso antes do vencimento de despesas recorrentes e faturas, criado no próprio aparelho.',
       'Rever introdução: os slides de boas-vindas, quando você quiser vê-los de novo.',
     ],
   },

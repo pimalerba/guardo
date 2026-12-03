@@ -50,7 +50,7 @@
     <h1>Política de Privacidade — Guardô</h1>
 
     <blockquote>
-      <p><strong>Última Atualização:</strong> 1 de dezembro de 2026</p>
+      <p><strong>Última Atualização:</strong> 2 de dezembro de 2026</p>
       <p><strong>Desenvolvedor Responsável:</strong> Pietro Malerba</p>
       <p><strong>Contato para Privacidade:</strong> <a href="mailto:contato.guardo@proton.me">contato.guardo@proton.me</a></p>
     </blockquote>
@@ -103,7 +103,11 @@
     <ul>
       <li><strong>Armazenamento / Acesso a Arquivos:</strong> Solicitado temporariamente pelo seletor de arquivos do sistema operacional apenas no momento em que você escolhe importar um arquivo de backup (<code>.json</code>) ou salvar um relatório exportado.</li>
       <li><strong>Face ID (iOS) e biometria (Android):</strong> Usados apenas se você ligar o recurso opcional "Bloqueio do app". No iOS, o aplicativo declara o uso do Face ID. No Android, a biblioteca de autenticação adiciona as permissões <code>USE_BIOMETRIC</code> e <code>USE_FINGERPRINT</code>.</li>
+      <li><strong>Notificações (iOS e Android):</strong> Usadas apenas se você ligar o recurso opcional "Lembretes de contas". No iOS, o sistema pede sua autorização para exibir alertas e tocar sons, e o aplicativo não declara o recurso de notificações remotas (push). No Android, a biblioteca de notificações adiciona <code>POST_NOTIFICATIONS</code> (autorização pedida a você no Android 13 ou superior) e <code>RECEIVE_BOOT_COMPLETED</code> (para manter os avisos agendados depois que o aparelho reinicia). Componentes técnicos incluídos por essa biblioteca também declaram <code>WAKE_LOCK</code>, <code>ACCESS_NETWORK_STATE</code>, <code>com.google.android.c2dm.permission.RECEIVE</code> e permissões de fabricantes de aparelhos ligadas ao contador no ícone do app; o Guardô não usa notificações push nem as utiliza para transmitir informações.</li>
     </ul>
+
+    <h3>Lembretes de contas (opcional)</h3>
+    <p>Os lembretes, desligados por padrão, são <strong>notificações locais criadas no próprio aparelho, sem servidor e sem envio de dados</strong>. O aviso mostra o nome da conta ou do cartão e pode aparecer na tela bloqueada; o valor só aparece se você ligar "Mostrar valores no aviso". As preferências dos lembretes ficam salvas apenas no aparelho e não entram nos arquivos de backup.</p>
 
     <h3>Bloqueio do app (opcional)</h3>
     <p>O Guardô oferece, de forma opcional e desligada por padrão, um bloqueio que usa o Face ID, a biometria ou a senha do aparelho. A verificação é feita inteiramente pelo sistema operacional: o Guardô apenas recebe a resposta "autenticado" ou "não autenticado". <strong>O Guardô nunca recebe nem guarda dados biométricos</strong> (como imagem do rosto ou digital) nem a senha do aparelho. A escolha de ligar o bloqueio e o tempo de espera ficam salvos apenas no aparelho e não entram nos arquivos de backup.</p>

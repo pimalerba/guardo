@@ -50,7 +50,7 @@
     <h1>Privacy Policy — Guardô</h1>
 
     <blockquote>
-      <p><strong>Last Updated:</strong> December 1, 2026</p>
+      <p><strong>Last Updated:</strong> December 2, 2026</p>
       <p><strong>Developer / Publisher:</strong> Pietro Malerba</p>
       <p><strong>Privacy Contact:</strong> <a href="mailto:contato.guardo@proton.me">contato.guardo@proton.me</a></p>
     </blockquote>
@@ -103,7 +103,11 @@
     <ul>
       <li><strong>Files / Document Picker:</strong> Triggered strictly when you choose to import a <code>.json</code> backup file or save an exported spreadsheet/PDF report.</li>
       <li><strong>Face ID (iOS) and biometrics (Android):</strong> Used only if you turn on the optional "App lock" feature. On iOS, the app declares its use of Face ID. On Android, the authentication library adds the <code>USE_BIOMETRIC</code> and <code>USE_FINGERPRINT</code> permissions.</li>
+      <li><strong>Notifications (iOS and Android):</strong> Used only if you turn on the optional "Bill reminders" feature. On iOS, the system asks for your authorization to show alerts and play sounds, and the app does not declare the remote (push) notification capability. On Android, the notification library adds <code>POST_NOTIFICATIONS</code> (you are asked to allow it on Android 13 or later) and <code>RECEIVE_BOOT_COMPLETED</code> (to keep scheduled reminders after the device restarts). Technical components included by that library also declare <code>WAKE_LOCK</code>, <code>ACCESS_NETWORK_STATE</code>, <code>com.google.android.c2dm.permission.RECEIVE</code> and device-manufacturer permissions related to the app icon badge; Guardô does not use push notifications and does not use these permissions to transmit any information.</li>
     </ul>
+
+    <h3>Bill reminders (optional)</h3>
+    <p>Reminders, turned off by default, are <strong>local notifications created on the device itself, with no server and no data sent anywhere</strong>. A reminder shows the name of the bill or card and may appear on the lock screen; the amount appears only if you turn on the option to show amounts. Your reminder preferences are saved only on the device and are not included in backup files.</p>
 
     <h3>App lock (optional)</h3>
     <p>Guardô offers an optional app lock, turned off by default, that uses Face ID, biometrics or the device passcode. The check is performed entirely by the operating system: Guardô only receives an "authenticated" or "not authenticated" answer. <strong>Guardô never receives or stores biometric data</strong> (such as a face image or fingerprint) or your device passcode. Your choice to turn the lock on and the waiting time are saved only on the device and are not included in backup files.</p>
